@@ -3,7 +3,7 @@ name: cr-request
 description: Pins a change and its tree fingerprint, then dispatches a read-only reviewer for separate verdicts and evidence-backed findings. Use when a finished task, branch, pull request, uncommitted work since a ref, or a spec or plan needs an independent review. Replaces devflow request-review.
 argument-hint: "[<base-ref>] [<spec-path>] [--exclude <path>] [--auto]"
 metadata:
-  version: "0.0.25"
+  version: "0.0.26"
 license: MIT
 ---
 
@@ -299,6 +299,12 @@ Name the skill in `Next step` as inline code in the host's invocation form: `/<s
 Claude Code, `$<skill>` in Codex; `none` stays plain text. `<n>` counts the new findings
 plus the previous findings left `NOT ADDRESSED`; when both exist, write
 `<n> findings to rule on (<a> new, <b> not addressed)`.
+
+A default clean-review line names `verify` or `finalize` only when the session can invoke
+it. When that skill is not installed (it is not among the skills available to the session),
+end with `Next step: none - review is clean; <skill> not installed` instead, with or without
+a record host. A closing line the caller specifies, such as the CI chain form, is written
+as given, without this check.
 
 1. Follow the shared [stage transition contract](../resolve-issue/run-contract.md).
    Without `--auto`, finish this meaningful stage and request its next transition;

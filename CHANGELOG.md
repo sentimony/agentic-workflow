@@ -3,6 +3,10 @@
 The historical entries below were reconstructed from annotated release tags and
 Git commit subjects. Skill changelogs retain the detailed skill history.
 
+## [0.0.35] - 2026-12-01
+
+1. cr-request 0.0.26: a clean review names `verify` or `finalize` in `Next step` only when that skill is installed; otherwise the line is `Next step: none - review is clean; <skill> not installed`. A closing line the caller specifies is unchanged.
+
 ## [0.0.34] - 2026-11-21
 
 1. cr-request 0.0.25: Standalone delegation lists the adapter commands and the `origin external` rule for a direct run; the adapter no longer fails `prepare` on an apostrophe, quote or trailing backslash in the assignment text; `validate` says a missing label is missing from the reviewer response.

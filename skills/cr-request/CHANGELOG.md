@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.26] - 2026-12-01
+
+1. A clean review names `verify` or `finalize` in `Next step` only when that skill is installed; otherwise it ends with `Next step: none - review is clean; <skill> not installed`, with or without a record host. A closing line the caller specifies (the CI chain form) is unchanged (ihororlovskyi/skills-aiassist#202).
+
 ## [0.0.25] - 2026-11-21
 
 1. Standalone delegation lists the adapter commands (`prepare`, reviewer launch, `validate`, `intake`), says that a direct `cross_agent.py run` with a self-written brief is an `origin external` review, and shows how to pass its output through `validate` and `intake` (with the run directory, `identity.json` and `artifacts.output` that `intake` needs), and says the task text is appended to the `prepare` brief (ihororlovskyi/skills-aiassist#140).

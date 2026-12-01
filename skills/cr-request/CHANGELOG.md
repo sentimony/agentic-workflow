@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.27] - 2026-12-01
+
+1. The compact local result shows the readiness as `Readiness: **<state>** <mark>` with a green `✓` for `Ready`, an orange `✓` for `Ready with fixes` and a red `✗` for `Not ready`, printed in the math form as is. The draft contract of the CI chain is unchanged: the draft keeps `**Readiness:** <state>` and nothing else in the line, and multi-reviewer rows carry no mark (sentimony/agentic-workflow#64).
+
 ## [0.0.26] - 2026-12-01
 
 1. A clean review names `verify` or `finalize` in `Next step` only when that skill is installed; otherwise it ends with `Next step: none - review is clean; <skill> not installed`, with or without a record host. A closing line the caller specifies (the CI chain form) is unchanged (ihororlovskyi/skills-aiassist#202).

@@ -4,11 +4,24 @@ Show verdicts, severity counts, readiness, and the next step; keep the complete
 evidence available on demand. Follow caller-specified output requirements while
 preserving the full result.
 
+## Readiness line
+
+The local result shows the line as `Readiness: **<state>** <mark>`, printing the math
+form as is (it renders once pasted into GitHub):
+
+1. `Ready`: `Readiness: **Ready** $\color{green}✓$`;
+2. `Ready with fixes`: `Readiness: **Ready with fixes** $\color{orange}✓$`;
+3. `Not ready`: `Readiness: **Not ready** $\color{red}✗$`.
+
+The mark belongs to this local line only. The draft that a CI workflow reads keeps
+`**Readiness:** <state>` with nothing else in the line; the workflow renders the mark
+itself. Multi-reviewer rows carry no mark.
+
 ## Default presentation
 
 After the trusted host archives the completed review using
 [review-actions.md](review-actions.md), or the caller's specified persistence destination,
-show the verdicts and severity counts in a one-row table and a `Readiness` line, then
+show the verdicts and severity counts in a one-row table and a `Readiness` line (form in "Readiness line"), then
 identify the full review destination and show the local next step. Link the saved review
 when the destination supports a link; otherwise identify the caller-provided destination
 without inventing one. Keep full findings, target identity, evidence, set-aside items,

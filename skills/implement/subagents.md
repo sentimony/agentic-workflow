@@ -27,7 +27,7 @@ Each brief stands on its own, because the subagent sees nothing of this conversa
   `verify` returns the `Verify:` line in its report instead, and the controller appends
   that line verbatim.
 - **At the end** - when installed, run a skill that records the session's lasting learnings and a skill retrospective
-  skill (such as `fdb`), and return the lines `Learnings: ...` and `Requests: ...`. This
+  skill, and return the lines `Learnings: ...` and `Requests: ...`. This
   is desirable, not a condition of `DONE`.
 
 Name the subagent model in every dispatch (for example "model: sonnet") instead of

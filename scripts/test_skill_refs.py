@@ -38,7 +38,8 @@ class SkillRefs(unittest.TestCase):
 
     def test_rule_a_violation_fails(self):
         for text in ('Run `other-skill` next.', 'Run `/other-skill <plan>`.', 'Use $other-skill.',
-                     'See ../other-skill/README.md.', 'Path skills/other-skill/x.'):
+                     'See ../other-skill/README.md.', 'Path skills/other-skill/x.',
+                     'Set skill=/other-skill.', '```text\nrun other-skill --auto\n```'):
             with self.subTest(text=text):
                 code, out = self.run_check({'skills/own/notes.md': text + '\n'})
                 self.assertEqual(code, 1)
@@ -54,7 +55,9 @@ class SkillRefs(unittest.TestCase):
                  'skills/own/CHANGELOG.md': 'Moved `other-skill` away.\n',
                  'skills/own/state.md': 'State lives in `~/.sentimony/other-skill/`.\n',
                  'skills/own/deprecated.md': 'Formerly `old-skill`.\n',
-                 'skills/own/git.md': 'Run `git rev-parse --other-skill`.\n'}
+                 'skills/own/git.md': 'Run `git rev-parse --other-skill`.\n',
+                 'skills/own/fence.md': '```text\ndebug it, then ~/.sentimony/other-skill/ and --other-skill\n```\n',
+                 'skills/own/prose.md': 'An other-skill style note outside any fence.\n'}
         self.assertEqual(self.run_check(files)[0], 0)
 
     def test_rule_b_violation_fails(self):

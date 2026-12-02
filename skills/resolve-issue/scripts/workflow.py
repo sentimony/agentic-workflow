@@ -25,6 +25,8 @@ STAGE_EFFECTS = dict.fromkeys(PRE_DELIVERY, 'bookkeeping')
 STAGE_EFFECTS.update(intake='read-only', specify='target-write', **{
     'plan-craft':'target-write', 'implement':'target-write', 'cr-received':'target-write'})
 STATUSES = frozenset(('pending', 'running', 'passed', 'awaiting-user', 'blocked', 'failed', 'skipped'))
+ROUTES = ('verification', 'spec change', 'plan change')
+ROUTE_STAGES = {'spec change': 'specify', 'plan change': 'plan-craft'}
 SHA = re.compile(r'(?:[0-9a-f]{40}|[0-9a-f]{64})\Z')
 REPO = re.compile(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z')
 HANDOFF_FIELDS = frozenset(('task_id', 'issue_id', 'mode', 'current_stage', 'next_stage',
@@ -159,6 +161,8 @@ def validate_state(value):
         _identity(entry.get('identity'))
         if 'pre_identity' in entry:
             _identity(entry['pre_identity'])
+        if 'route' in entry and (entry['stage'] != 'cr-received' or entry['route'] not in ROUTES):
+            raise ValueError('Invalid stage route')
         if 'origin_identity' in entry:
             _identity(entry['origin_identity'])
             if entry.get('equivalence') != 'same-content-tree' or entry['origin_identity']['tree'] != entry['identity']['tree']:
@@ -191,8 +195,10 @@ def validate_state(value):
     return value
 
 
-def record(state, status, *, evidence=None, reason=None, stage=None, pre_identity=None):
+def record(state, status, *, evidence=None, reason=None, stage=None, pre_identity=None, route=None):
     validate_state(state)
+    if route is not None and route not in ROUTES:
+        raise ValueError('Unknown cr-received route')
     if status not in STATUSES:
         raise ValueError('Unknown stage result')
     evidence = _strings(evidence if evidence is not None else [], 'stage evidence',
@@ -205,6 +211,8 @@ def record(state, status, *, evidence=None, reason=None, stage=None, pre_identit
         'valid': True})
     if pre_identity is not None:
         result['records'][-1]['pre_identity'] = dict(_identity(pre_identity))
+    if route is not None:
+        result['records'][-1]['route'] = route
     result['status'] = status
     validate_state(result)
     return result
@@ -506,6 +514,9 @@ def run_loop(state, invocation, execute, *, consult=None, host_family='codex',
         outcome = execute(stage, copy.deepcopy(result), ['--auto'] if invocation.auto else [])
         if not isinstance(outcome, dict) or outcome.get('status') not in ('passed', 'failed', 'blocked', 'awaiting-user'):
             raise ValueError('Invalid stage outcome')
+        route = outcome.get('route')
+        if 'route' in outcome and (stage != 'cr-received' or route not in ROUTES):
+            raise ValueError('Invalid stage route: only a cr-received outcome may carry verification, spec change or plan change')
         post_identity = dict(_identity(measure_identity(stage, copy.deepcopy(result)))) if measure_identity is not None else pre_identity
         if (effect == 'read-only' and post_identity != pre_identity or
                 effect == 'bookkeeping' and post_identity['tree'] != pre_identity['tree']):
@@ -532,7 +543,8 @@ def run_loop(state, invocation, execute, *, consult=None, host_family='codex',
             return question(result, {'question':'Approve the clarified product requirements?',
                 'evidence':outcome.get('evidence', []), 'options':['Approve','Revise']})
         result = record(result, outcome['status'], evidence=outcome.get('evidence'),
-            reason=outcome.get('reason'), pre_identity=pre_identity if writing else None)
+            reason=outcome.get('reason'), pre_identity=pre_identity if writing else None,
+            route=route)
         if outcome['status'] == 'blocked':
             result['blockers'] = [_text(outcome.get('reason'), 'block reason')]
             return save(result)
@@ -545,6 +557,13 @@ def run_loop(state, invocation, execute, *, consult=None, host_family='codex',
                 result['current_stage'] = 'implement'
             result = save(result)
             continue
+        if outcome['status'] == 'passed' and route in ROUTE_STAGES:
+            # The approved spec or plan changes: the user's transition is required, even under auto.
+            result['current_stage'] = ROUTE_STAGES[route]
+            result['status'] = 'awaiting-user'
+            result['question'] = {'question': 'Review route "%s": continue at %s?' % (route, result['current_stage']),
+                'evidence': list(result['records'][-1]['evidence']), 'options': ['Continue', 'Stop']}
+            return save(result)
         result = save(_advance(result, invocation, result['records'][-1]))
         if not invocation.auto:
             return result

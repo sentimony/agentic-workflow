@@ -57,9 +57,13 @@ Read [the run and transition contract](run-contract.md) before execution.
    rule themselves. A resumed session needs fresh explicit invocation authority.
    The `Route` field of a `cr-received` result names the next stage: `Route: verification`
    continues to `verify` (`scripts/workflow.py` advances a passed `cr-received` stage there);
-   `Route: spec change` and `Route: plan change` return the stage as `awaiting-user` with the
-   route in its question, and the run resumes at `specify` or `plan-craft` only after the
-   user's transition, since the approved spec or plan changes.
+   The stage outcome carries the route in an explicit optional `route` field (`verification`,
+   `spec change` or `plan change`; any other value is rejected, absent means `verification`).
+   `scripts/workflow.py` stores it in the stage record; on a passed `cr-received` outcome with
+   `spec change` or `plan change` it moves `current_stage` to `specify` or `plan-craft`, sets
+   `awaiting-user` with the route in its question even under `--auto`, and keeps the record and
+   evidence. The run resumes at that stage only after the user's transition (`answer_question`),
+   since the approved spec or plan changes.
    Read the stage result from its explicit fields (`status`, `evidence`), never from a
    next-step line of another skill.
 4. Use `scripts/workflow.py` for validation and durable local state. The trusted host

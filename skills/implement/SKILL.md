@@ -325,22 +325,29 @@ any overlap before starting the next wave.
 End with: the tasks and their states with evidence, rulings made (and any awaiting a
 decision), a spec sent back to `draft` and why, deferred items, checks not run with the
 reason, and, when the policy kept the work uncommitted, that fact and the paths. End the
-report by saying in words what comes next; the first matching row wins:
+report by saying in words what the work awaits or what is left; the first matching
+condition wins, and the report names no next skill:
 
 For post-merge work, report production status separately from evidence status, the
 repo/PR/task/attempt and merge/deployment identity, and canonical URL or local pending
 path. An `evidence-pending` result keeps the cycle incomplete and ends by saying that
 nothing runs next: the local artifact is preserved and authorized publication is retried.
-It takes precedence over the table's ordinary completion row.
+It takes precedence over the ordinary completion condition below.
 
-| Condition | The report ends by saying |
-| --- | --- |
-| a task needs a material change to the approved spec; its `Status` is back to `draft` (step 6) | `specify` must settle the decision Task <n> would change |
-| the plan's spec is a draft | the spec at its path is a draft awaiting approval (`specify`) |
-| a task is `blocked`, a `Ruling` awaits the user, or an `Outward` task awaits its confirmation after a full `PASS` | it awaits the user |
-| the Round rule stopped a task | it awaits the user, with the cause |
-| a failing claim of the last `Verify` has no task, or, with no plan, the change is more than one or two obvious edits | `plan-craft` is needed, with the claim or why a plan is needed |
-| all tasks are `done` except `Outward` tasks still waiting for a full `PASS`, or the edit without a plan has its evidence (a task-less plan-journal from before 0.0.5: `Base` and its evidence) | `verify` is next: all tasks done, check the tree |
+1. A task needs a material change to the approved spec and its `Status` is back to
+   `draft` (step 6): state the decision Task N would change, which the spec must settle.
+2. The plan's spec is a draft: state that the spec at its path is a draft awaiting
+   approval.
+3. A task is `blocked`, a `Ruling` awaits the user, or an `Outward` task awaits its
+   confirmation after a full `PASS`: it awaits the user.
+4. The Round rule stopped a task: it awaits the user, with the cause.
+5. A failing claim of the last `Verify` has no task, or, with no plan, the change is more
+   than one or two obvious edits: a plan is needed, with the claim or why a plan is needed.
+6. All tasks are `done` except `Outward` tasks still waiting for a full `PASS`, or the
+   edit without a plan has its evidence (a task-less plan-journal from before 0.0.5:
+   `Base` and its evidence): all tasks are done and the tree needs checking.
+
+The next stage is chosen by the transition table of the `agentic-workflow` skill.
 
 `done` here is a task state, not a claim that the work is complete; that claim belongs to
 `verify`.

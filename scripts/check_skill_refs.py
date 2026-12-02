@@ -9,7 +9,8 @@ included.
 
 Only reference forms count: a backtick span that starts with the name (optionally after
 / or $), /<name> and $<name> after whitespace or punctuation, skills/<name>, ../<name>/,
-and in non-Markdown files a quoted string equal to the name. Plain prose words such as
+in non-Markdown files a quoted string equal to the name, and in a Markdown fenced block a
+hyphenated name as a standalone token. Plain prose words such as
 debug or verify are not references. CHANGELOG.md files are history and are skipped.
 """
 import argparse
@@ -40,7 +41,7 @@ def patterns(name, markdown):
     edge = r'(?![A-Za-z0-9_-])'
     forms = [
         r'`[/$]?' + n + r'(?:[ \t\[][^`\n]*)?`',
-        r'(?:^|(?<=[\s(\[{"\'>,;:|]))[/$]' + n + edge,
+        r'(?:^|(?<=[\s(\[{"\'>,;:|=]))[/$]' + n + edge,
         r'(?<![A-Za-z0-9_.-])skills/' + n + edge,
         r'\.\./' + n + r'/',
     ]
@@ -49,11 +50,29 @@ def patterns(name, markdown):
     return [re.compile(form, re.MULTILINE) for form in forms]
 
 
+FENCE = re.compile(r'^(`{3,}|~{3,})[^\n]*\n(.*?)^\1[ \t]*$', re.MULTILINE | re.DOTALL)
+
+
+def fenced_hits(text, name):
+    """A hyphenated name as a standalone token inside a fenced block: not a prose word."""
+    if '-' not in name:
+        return []
+    token = re.compile(r'(?<![A-Za-z0-9_./~-])' + re.escape(name) + r'(?![A-Za-z0-9_-])')
+    hits = []
+    for block in FENCE.finditer(text):
+        for match in token.finditer(block.group(2)):
+            hits.append((block.start(2) + match.start(), match.group(0)))
+    return hits
+
+
 def scan_file(path, names):
     text = path.read_text('utf-8', errors='replace')
     markdown = path.suffix == '.md'
     hits = []
     for name in names:
+        if markdown:
+            for start, found in fenced_hits(text, name):
+                hits.append((text.count('\n', 0, start) + 1, name, found))
         for pattern in patterns(name, markdown):
             for match in pattern.finditer(text):
                 if text[max(0, match.start() - len(STATE_PREFIX)):match.start()] == STATE_PREFIX:

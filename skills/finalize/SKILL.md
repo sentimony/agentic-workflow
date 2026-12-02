@@ -324,19 +324,28 @@ of the record host: merged with the change or existing local changes preserved i
 place. Report post-merge production status separately from evidence status, with
 repo/PR/task/attempt, merge/deployment identity, and canonical URL or local pending
 path. Do not copy completion lines back to the tracked host on the base. The report ends
-by saying in words what comes next, following the table below; `evidence-pending` takes
-precedence over ordinary completion.
+by saying in words what is open, following the list below, and names no next skill;
+`evidence-pending` takes precedence over ordinary completion. The first matching
+condition wins:
 
-| Outcome | The report ends by saying |
-| --- | --- |
-| post-merge evidence is pending | nothing runs next: the local artifact is preserved and authorized publication is retried |
-| integrated (`merge`, `squash`), PR opened or updated, kept, paused, or discarded on request | a skill that records lasting learnings, when installed, can record what this change taught |
-| no full `PASS` on the current tree, or the tree changed during the run | `verify` is needed: no full `PASS` on the current tree |
-| full `PASS` judged on the working tree (`working`) | the user must commit the work for a verdict on a commit, or choose `pr --draft` |
-| full `PASS`, but no `Review` (or `Ruling: no review`) for `merge` or `squash` | `cr-request` is needed: no code review on this tree |
-| full `PASS`, but `Re-review: needed` with no later review on this tree | `cr-request` is needed: re-review still needed on this tree |
-| the remote base lacks the fork point | the user must push the base, target the stacked PR's branch, or confirm the commits are this branch's work |
-| unfinished Git operation or a decision is pending | what the user must do |
+1. Post-merge evidence is pending: nothing runs next; the local artifact is preserved and
+   authorized publication is retried.
+2. Integrated (`merge`, `squash`), PR opened or updated, kept, paused, or discarded on
+   request: the work is complete for this run and no gate is open; lasting learnings
+   from this change can be recorded.
+3. No full `PASS` on the current tree, or the tree changed during the run: verification
+   is needed, since there is no full `PASS` on the current tree.
+4. Full `PASS` judged on the working tree (`working`): the user must commit the work for
+   a verdict on a commit, or choose `pr --draft`.
+5. Full `PASS`, but no `Review` (or `Ruling: no review`) for `merge` or `squash`: a code
+   review is needed on this tree.
+6. Full `PASS`, but `Re-review: needed` with no later review on this tree: a re-review is
+   still needed on this tree.
+7. The remote base lacks the fork point: the user must push the base, target the stacked
+   PR's branch, or confirm the commits are this branch's work.
+8. Unfinished Git operation or a decision is pending: what the user must do.
+
+The next stage is chosen by the transition table of the `agentic-workflow` skill.
 
 ## Prohibitions
 
@@ -394,5 +403,4 @@ this option choice grants no evidence-comment or production permission.
 - [Squash merge on the forge](squash.md)
 - [PR title and body](pr-body.md)
 - [Post-merge evidence and recovery](../implement/post-merge.md)
-- Follow-ups: a skill that records lasting learnings (when installed), `verify` when the gate fails, or
-  `cr-request` when a review or a re-review is still needed
+- Follow-ups: chosen by the transition table of the `agentic-workflow` skill

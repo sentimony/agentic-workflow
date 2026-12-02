@@ -282,15 +282,19 @@ not reset its approval.
 Report the route and any revision of it, the spec path (none for `direct`), the status,
 the approval commit (or why there is none), the open questions (naming each `blocking`
 one), the criteria count, and the fresh-reader verdicts. End by stating in words what
-comes next:
+the spec awaits, selecting the first condition that applies; the result names no next
+skill:
 
-| Situation | The result ends by saying |
-| --- | --- |
-| Spec saved, `Status: draft` | it awaits the user's approval |
-| Spec approved, `plan-craft` not installed | `plan-craft` is needed to plan |
-| Spec approved, `plan-craft` installed and planning authorized | nothing of its own: `plan-craft` runs and its result ends the turn |
-| Spec approved, `plan-craft` installed and transition not authorized | `plan-craft` is the next stage, with the reason |
-| Route `direct` | `implement` is next, with the handoff sentence; under `--auto`, `implement --auto` runs in the same turn instead |
+1. Spec saved with `Status: draft`: it awaits the user's approval.
+2. Spec approved, but the planning skill is not installed: a planning skill is needed to
+   plan.
+3. Spec approved, planning authorized: nothing of its own; planning runs and its result
+   ends the turn.
+4. Spec approved, transition not authorized: planning is the next stage, with the reason.
+5. Route `direct`: implementation is next, with the one-sentence handoff; under `--auto`,
+   implementation runs in the same turn instead.
+
+The next stage is chosen by the transition table of the `agentic-workflow` skill.
 
 ## When not to use
 

@@ -531,5 +531,68 @@ class ReviewRegressionTests(unittest.TestCase):
                        measure_identity=lambda stage,state:dict(state['identity']))
 
 
+class CrReceivedRoute(unittest.TestCase):
+    def pending(self):
+        state = fixture(); state['current_stage'] = 'code-review'
+        state = w.record(state, 'passed', evidence=['old review'])
+        state['current_stage'] = 'cr-received'; state['status'] = 'pending'
+        return state
+
+    def run_route(self, route, auto=True):
+        calls = []
+        def execute(stage, state, args):
+            calls.append(stage)
+            out = {'status': 'passed', 'evidence': ['decision evidence']}
+            if route is not None and stage == 'cr-received':
+                out['route'] = route
+            return out
+        state = self.pending()
+        result = w.run_loop(state, w.Invocation(auto=auto), execute,
+                            measure_identity=lambda *args: dict(state['identity']))
+        return result, calls, execute, state
+
+    def test_spec_and_plan_change_route_to_stage_and_survive_answer(self):
+        for route, stage in (('spec change', 'specify'), ('plan change', 'plan-craft')):
+            result, calls, execute, state = self.run_route(route)
+            self.assertEqual(calls, ['cr-received'])
+            self.assertEqual((result['current_stage'], result['status']), (stage, 'awaiting-user'))
+            self.assertEqual(result['records'][-1]['route'], route)
+            self.assertEqual(result['records'][-1]['evidence'], ['decision evidence'])
+            w.validate_state(json.loads(json.dumps(result)))
+            result = w.answer_question(result, 'continue')
+            calls.clear()
+            w.run_loop(result, w.Invocation(auto=True, requirements_approved=True), execute,
+                       measure_identity=lambda *args: dict(state['identity']))
+            self.assertEqual(calls[0], stage)
+
+    def test_manual_route_also_awaits_user(self):
+        result, calls, _, _ = self.run_route('plan change', auto=False)
+        self.assertEqual((result['current_stage'], result['status']), ('plan-craft', 'awaiting-user'))
+
+    def test_verification_and_absent_route_keep_current_behaviour(self):
+        for route in ('verification', None):
+            result, calls, _, _ = self.run_route(route)
+            self.assertEqual(calls[:2], ['cr-received', 'review-verify'])
+            self.assertNotIn('specify', calls)
+        result, _, _, _ = self.run_route('verification', auto=False)
+        self.assertEqual((result['current_stage'], result['status']), ('review-verify', 'awaiting-user'))
+
+    def test_invalid_route_rejected_and_old_records_validate(self):
+        for bad in ('docs', '', None, 3):
+            state = self.pending()
+            with self.assertRaises(ValueError):
+                w.run_loop(state, w.Invocation(auto=True),
+                           lambda *a: {'status': 'passed', 'evidence': ['x'], 'route': bad},
+                           measure_identity=lambda *args: dict(state['identity']))
+        state = self.pending(); state['current_stage'] = 'verify'
+        with self.assertRaises(ValueError):
+            w.run_loop(state, w.Invocation(auto=True),
+                       lambda *a: {'status': 'passed', 'evidence': ['x'], 'route': 'spec change'},
+                       measure_identity=lambda *args: dict(state['identity']))
+        with self.assertRaises(ValueError):
+            w.record(self.pending(), 'passed', evidence=['x'], route='nope')
+        w.validate_state(self.pending())
+
+
 if __name__ == '__main__':
     unittest.main()

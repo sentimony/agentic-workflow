@@ -391,20 +391,27 @@ available, runs only when requested. When the reviewer is unavailable, say so in
 Report the plan path, the number of tasks, the criteria each task covers, any question
 left open, whether an unfinished plan was kept beside the new one, and the commit made
 or why there is none. End the report with the state in words, selecting the first row that
-applies (the pending review row before the execution-choice row):
+applies. Steps 1 and 2 end the run before a plan is written, so their conditions come
+first; the pending review condition comes before the execution-choice condition. The
+report names no next skill:
 
-| Condition | The report ends with |
-| --- | --- |
-| plan ready and initial document review pending, required or selected | `cr-request` on the plan path, document review |
-| plan revised and document re-review pending | `cr-request` on the plan path, document re-review |
-| no review pending and `Execution` chosen | `implement` on the plan path, in the chosen mode (inline or subagents) |
-| no plan needed (step 2), no spec | `implement` with the edit, no plan needed |
-| no plan needed (step 2), approved spec | `implement` with the edit and the spec path, no plan needed |
-| no review pending and no execution choice yet | awaiting the execution choice |
-| ambiguous plan choice or selected plan's spec mismatch | awaiting the plan choice |
-| the spec is a draft (step 1) | `specify`: the spec path is a draft, awaiting approval |
-| the approved spec needs a material change; its `Status` is set back to `draft` (step 1) | `specify`: the spec change planning needs |
-| no spec and too little for criteria (step 1) | `specify`: what is undecided |
+1. The spec is a draft (step 1): the spec path is a draft, awaiting approval.
+2. The approved spec needs a material change and its `Status` is set back to `draft`
+   (step 1): state the spec change planning needs.
+3. No spec and too little for criteria (step 1): state what is undecided.
+4. Ambiguous plan choice, or the selected plan's spec mismatches: awaiting the plan choice.
+5. No plan needed (step 2), no spec: state the edit and that no plan is needed.
+6. No plan needed (step 2), approved spec: state the edit, the spec path and that no plan
+   is needed.
+7. Plan ready and the initial document review pending, required or selected: state the
+   plan path and that a document review of it is pending.
+8. Plan revised and the document re-review pending: state the plan path and that a
+   document re-review is pending.
+9. No review pending and `Execution` chosen: state the plan path and the chosen mode
+   (inline or subagents).
+10. No review pending and no execution choice yet: awaiting the execution choice.
+
+The next stage is chosen by the transition table of the `agentic-workflow` skill.
 
 ## When not to use
 

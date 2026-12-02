@@ -2,7 +2,7 @@
 
 ## [0.0.19] - 2026-12-02
 
-1. The `Next step` lines are gone: a claim no task covers, a draft spec, a missing plan and a task too large for the edit path stop with a report in words. The subagent brief in `subagents.md` describes the session-learnings step by role, without the name of a skill of another plugin.
+1. The `Next step` lines are gone: a claim no task covers, a draft spec, a missing plan and a task too large for the edit path stop with a report in words. The report section is a list of conditions in the original order of precedence (post-merge evidence pending first), with no mapping to the next skill; the `agentic-workflow` transition table chooses the next stage. The subagent brief in `subagents.md` describes the session-learnings step by role, without the name of a skill of another plugin.
 2. The description no longer ends by naming the devflow counterpart of the skill.
 
 ## [0.0.18] - 2026-11-16

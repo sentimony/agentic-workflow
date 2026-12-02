@@ -4,6 +4,7 @@ description: Verifies each review finding against the current tree, decides acce
 argument-hint: "[<review-path>... | PR #<n>] [--auto]"
 metadata:
   version: "0.0.20"
+  owner-adapter-role: "execution"
 license: MIT
 ---
 

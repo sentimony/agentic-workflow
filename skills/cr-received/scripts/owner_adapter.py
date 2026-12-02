@@ -1,4 +1,4 @@
-"""Installed workflow policy for standalone cross-agent protocol v1.
+"""Installed workflow policy for the delegated-session protocol v1.
 
 Inputs are trusted host envelopes plus untrusted provider output. This adapter
 never launches a provider, resolves a sibling launcher, or executes a callback.
@@ -24,8 +24,23 @@ ADAPTER_ID = 'review'
 VERSION = 1
 CAPABILITIES = ('prepare', 'validate', 'intake')
 REFS = Path(__file__).resolve().parents[1]
+ROLES = ('review', 'execution')
 IDENTITY_FIELDS = {'schema_version', 'repository', 'head', 'tree', 'boundary',
                    'base', 'record_host', 'document'}
+
+
+def own_skill():
+    """Return (name, role) read from the frontmatter of the SKILL.md of the skill directory
+    that holds this file: `name`, and `metadata.owner-adapter-role` (review or execution)."""
+    text = (REFS / 'SKILL.md').read_text('utf-8')
+    match = re.match(r'---\n(.*?)\n---\n', text, re.S)
+    if not match:
+        raise ValueError('own skill frontmatter is missing')
+    name = re.search(r'(?m)^name:[ \t]*"?([A-Za-z0-9-]+)"?[ \t]*$', match.group(1))
+    role = re.search(r'(?m)^[ \t]+owner-adapter-role:[ \t]*"?([a-z]+)"?[ \t]*$', match.group(1))
+    if not name or not role or role.group(1) not in ROLES:
+        raise ValueError('own skill data needs name and metadata.owner-adapter-role')
+    return name.group(1), role.group(1)
 
 
 def _git(repo, *args, index=None, data=None):
@@ -72,7 +87,7 @@ def _committed_tree(root, head, host):
 
 def capture_identity(repo, *, document=None, record_host=None, base=None,
                      target='committed', exclude=()):
-    """Use cr-request's committed-tree recipe with a private temporary index.
+    """Use the installed committed-tree recipe with a private temporary index.
 
     `target='working'` selects the working-tree recipe instead: boundary `working-tree`,
     a required base commit, and the host `exclude` paths removed from the tree.
@@ -312,7 +327,7 @@ REVIEW_LABELS = ('Target reviewed', 'Reviewer model', 'Coverage', 'Intent', 'Sys
 
 
 def validate_review(text, identity):
-    """Validate the installed cr-request contract, including qualified finding IDs."""
+    """Validate the installed review contract, including qualified finding IDs."""
     if not isinstance(text, str):
         raise ValueError('incomplete review: output must be text')
     labels = REVIEW_LABELS
@@ -418,7 +433,7 @@ def validate_resolution(text, chosen):
     for label in fields:
         if not re.search(r'(?m)^' + re.escape(label) + r':\s*\S', text):
             raise ValueError('incomplete review resolution: missing ' + label)
-    if not re.search(r'(?m)^Route:\s*(verify|specify|plan-craft)(?:\s*\([^\n]+\))?\s*$', text):
+    if not re.search(r'(?m)^Route:\s*(verification|spec change|plan change)(?:\s*\([^\n]+\))?\s*$', text):
         raise ValueError('invalid review resolution route')
     for finding in checked['finding_ids']:
         if not re.search(r'(?m)^.*(?<![A-Za-z0-9_-])' + re.escape(finding) +
@@ -714,6 +729,9 @@ def handle(request, stage, with_metrics=False):
     role = request.get('role')
     if role not in ('review', 'execution'):
         raise ValueError('owner review adapter needs review or execution role')
+    own_name, own_role = own_skill()
+    if role != own_role:
+        raise ValueError('owner review adapter serves role ' + own_role + ' only')
     identity = request.get('target_identity')
     exclude = _host_exclude(identity, context) if role == 'review' else []
     if stage == 'prepare' or role == 'review':
@@ -732,7 +750,7 @@ def handle(request, stage, with_metrics=False):
             raise ValueError('assignment must be text')
         words = assignment.split(None, 1)
         name = words[0].lstrip('/$') if words else ''
-        if name != ('cr-request' if role == 'review' else 'cr-received'):
+        if name != own_name:
             raise ValueError('assignment and trusted owner role disagree')
         if role == 'review':
             if request.get('profile') != 'read-only':
@@ -764,7 +782,7 @@ def handle(request, stage, with_metrics=False):
             except ValueError as exc:
                 response = _stop('USER_INPUT_REQUIRED' if str(exc).startswith('clarify') else 'BLOCKED', str(exc))
             else:
-                body = (REFS.parent / 'cr-received' / 'SKILL.md').read_text('utf-8')
+                body = (REFS / 'SKILL.md').read_text('utf-8')
                 body += '\n\nCurrent review path and identity (host-selected data):\n'
                 body += json.dumps({'review_path': chosen['review_path'],
                                     'identity': chosen.get('identity', chosen.get('target_identity'))})

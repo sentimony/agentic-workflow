@@ -4,6 +4,7 @@ description: Pins a change and its tree fingerprint, then dispatches a read-only
 argument-hint: "[<base-ref>] [<spec-path>] [--exclude <path>] [--auto]"
 metadata:
   version: "0.0.27"
+  owner-adapter-role: "review"
 license: MIT
 ---
 

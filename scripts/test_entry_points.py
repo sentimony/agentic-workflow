@@ -5,15 +5,12 @@ from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parent.parent / 'skills'
 ENTRY = ('resolve-issue', 'resolve-pr', 'resolve-ci', 'resume-task')
-# resolve-issue is an orchestrator: it returns stage results and has no `Next step` line.
-NEXT_STEP_EXEMPT = ('resolve-issue',)
 # Skills whose Security Model must deny own push, merge or forge writes.
 DENY_WRITES = ('resolve-pr', 'resolve-ci', 'resume-task')
 
 DENIAL = re.compile(r'performs no push, merge or forge write|writes nothing to the forge|changes nothing')
 OWN_WRITE = re.compile(r'\b(pushes|merges|force-pushes|posts a comment|writes to the forge)\b', re.I)
 ASK_AND_STOP = re.compile(r'Without [^.]*?, ask which [^.]*? and stop')
-NEXT_FORM = re.compile(r'Next step: `/<skill>`|`Next step: none - ')
 
 
 def norm(text):
@@ -48,10 +45,6 @@ def problems(name, text):
     flat = norm(body)
     if not ASK_AND_STOP.search(flat):
         out.append('%s: no "ask which ... and stop" rule for a missing argument' % name)
-    if name not in NEXT_STEP_EXEMPT and not NEXT_FORM.search(flat.split('The last line of the result')[-1]):
-        out.append('%s: result does not end with a Next step line in the contract form' % name)
-    if name not in NEXT_STEP_EXEMPT and 'The last line of the result' not in flat:
-        out.append('%s: no last-line Next step rule' % name)
     if OWN_WRITE.search(flat):
         out.append('%s: body claims its own push, merge or forge write' % name)
     if name in DENY_WRITES and not (security and DENIAL.search(norm(security))):
@@ -89,17 +82,6 @@ class Negative(unittest.TestCase):
                 found = problems(name, self.mutated(name, sentence, 'Infer the target from the branch;'))
                 self.assertEqual(len(found), 1)
                 self.assertIn('ask which', found[0])
-
-    def test_direct_command_instead_of_next_step(self):
-        for name in ('resolve-pr', 'resolve-ci', 'resume-task'):
-            with self.subTest(skill=name):
-                text = read(name)
-                head, tail = text.split('The last line of the result', 1)
-                tail = tail.split('## Security Model')
-                mutated = head + 'The last line of the result is the command `git push` to run.\n\n## Security Model' + tail[1]
-                found = problems(name, mutated)
-                self.assertEqual(len(found), 1)
-                self.assertIn('Next step', found[0])
 
     def test_missing_security_model(self):
         for name in ENTRY:

@@ -22,7 +22,7 @@ The target identity makes a review reproducible and lets anyone tell when it is 
 [tree-fingerprint.md](tree-fingerprint.md): `Committed tree` for a committed range or
 commits, `Working tree` when the boundary holds uncommitted changes. Both leave out the
 record host (the plan or the spec that holds the record). It is what the record's `Review`
-line and `cr-received` compare against. Take it before writing anything to the record.
+line and the step that decides on findings compare against. Take it before writing anything to the record.
 
 ## Read-only commands
 
@@ -74,7 +74,7 @@ Fingerprint for uncommitted state (`Uncommitted state`):
 
 `<host-path>` is the record host relative to the root; drop the `-- . ':(exclude)...'`
 part when there is no host in the repository. Leaving the host out keeps the record lines
-appended after a review from changing the uncommitted state. `cr-received` uses the same
+appended after a review from changing the uncommitted state. The step that decides on findings uses the same
 two commands, so the recorded and the current state compare. `--stdin-paths` unquotes the
 C-quoted names that `ls-files` prints under `core.quotePath`, so untracked names with
 non-ASCII bytes, quotes, tabs, or newlines hash as they are.
@@ -134,7 +134,7 @@ diff reverse-applies to the current tree: `git apply --check --reverse <diff>` e
 clone of that commit, or, without a clone, `GIT_INDEX_FILE=<tmp> git read-tree <current tree>`
 followed by `GIT_INDEX_FILE=<tmp> git apply --cached --check --reverse <diff>`. The owner
 adapter does this itself when the host passes `previous_tree` (see
-[cross-agent-adapter.md](cross-agent-adapter.md)).
+[owner-adapter.md](owner-adapter.md)).
 
 ## Prepared target
 
@@ -168,14 +168,14 @@ handled below and never compared with `HEAD`.
 
 For a path from `Initial dirty state`, the own delta is the diff from the captured original
 (the bytes taken before the change, with their sha256) to the current file; check the hash
-first. The originals are the record's `Snapshot` lines, written by `implement` at its start;
-`implement/scripts/snapshot_record.py parse` validates them and returns the `snapshots`
+first. The originals are the record's `Snapshot` lines, written by the implementation step at its start;
+its `snapshot_record.py parse` script validates them and returns the `snapshots`
 argument of `check_whitespace` (an `unavailable` or rejected line gives no entry). Others' hunks stay context under `Others' changes in scope (not assessed)`. A
 missing, unreadable or mismatching before-snapshot makes the path `unverified`: `HEAD` is
 never assumed to be its "before". The final `Tree` and the origin of each hunk are recorded separately: the report names the
 origin in `Delta: own | context from Initial dirty state | unverified`, and the identity
 fields of the target do not change. `Snapshot` is evidence only, never a blocker or a
-requirement for `cr-request`, `verify`, or `finalize`.
+requirement for the review, the verification, or the finalization step.
 `scripts/target_whitespace.py` implements this (`check_whitespace`).
 
 ## Base discovery

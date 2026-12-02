@@ -5,19 +5,19 @@
 Agent skills for Claude Code, Codex, and other AI coding agents, packaged as the
 `agentflow` plugin.
 
-Version: `v0.0.36`
+Version: `v0.0.37`
 
 ## Plugins
 
 | Plugin | Version | Skills |
 | --- | --- | --- |
-| [agentflow](.) | 0.0.36 | agentic-workflow, resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cr-received, finalize |
+| [agentflow](.) | 0.0.37 | agentic-workflow, resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cr-received, finalize |
 
 ## Skills
 
 | Skill | Version | Command | Description |
 | --- | --- | --- | --- |
-| [agentic-workflow](skills/agentic-workflow/SKILL.md) | 0.0.1 | `/agentic-workflow` | Index of the agentflow chain: which skill follows which, a transition table for each result, and the skill each `cr-received` Route type leads to. |
+| [agentic-workflow](skills/agentic-workflow/SKILL.md) | 0.0.2 | `/agentic-workflow` | Index of the agentflow chain: which skill follows which, a transition table for each result, and the skill each `cr-received` Route type leads to. |
 | [specify](skills/specify/SKILL.md) | 0.0.18 | `/specify` | Triage a request into a direct change, a short note, or a full design, and write an approved spec with checkable acceptance criteria. |
 | [plan-craft](skills/plan-craft/SKILL.md) | 0.0.20 | `/plan-craft` | Turn an approved spec into a task plan with exact files, checks, and commits, ending in an execution record the chain fills in. |
 | [implement](skills/implement/SKILL.md) | 0.0.19 | `/implement` | Execute a plan with resumable task evidence; after merge, publish authorized completion evidence with readback or retain an explicit local pending record. |

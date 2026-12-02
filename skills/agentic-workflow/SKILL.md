@@ -1,8 +1,8 @@
 ---
 name: agentic-workflow
-description: Indexes the agentflow plugin chain (issue, spec, plan, implement, verify, review, finalize): which skill follows which, where each result goes next, and which skill each Route type of a review decision leads to. Use when asked which agentflow skill comes next, in what order the agentflow skills run, or where a verify, review or Route result goes. Not for running a stage or for the order of skills outside agentflow.
+description: "Indexes the agentflow plugin chain (issue, spec, plan, implement, verify, review, finalize): which skill follows which, where each result goes next, and which skill each Route type of a review decision leads to. Use when asked which agentflow skill comes next, in what order the agentflow skills run, or where a verify, review or Route result goes. Not for running a stage or for the order of skills outside agentflow."
 metadata:
-  version: "0.0.1"
+  version: "0.0.2"
 license: MIT
 ---
 

@@ -12,6 +12,7 @@ Git commit subjects. Skill changelogs retain the detailed skill history.
 5. Binding migration: the old entrypoint `skills/cr-request/scripts/cross_agent_adapter.py` is gone; the new entrypoints are `skills/cr-request/scripts/owner_adapter.py` (role `review`) and `skills/cr-received/scripts/owner_adapter.py` (role `execution`). The two copies are identical and each reads its role from `metadata.owner-adapter-role`. A host updates `installed_root` (the skill directory) and `entrypoint` of each binding; the owner id `sentimony.agentic-workflow` and protocol v1 are unchanged. The paired-test variable `CROSS_AGENT_TEST_SOURCE` is replaced by `LAUNCHER_TEST_ENTRY` (path to the launcher script file).
 6. cr-received 0.0.21: `Route` values are now `verification`, `spec change` and `plan change`; the adapter rejects the old values. resolve-issue 0.0.6 maps them to the next stage.
 7. CI: the new step `Check skill references` (`scripts/check_skill_refs.py`) fails on a forbidden skill name; `test_no_next_step.py` replaces `test_next_step_contract.py`, and `test_adapter_copies.py` checks that the two adapter copies stay identical.
+8. Pin shared-auto-reviewer v0.0.19 by commit SHA in the CI caller (#66).
 
 ## [0.0.35] - 2026-12-01
 

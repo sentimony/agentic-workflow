@@ -65,6 +65,8 @@ named owner.
 | `verify` | PASS, last review has only Minor findings and no decision follows | `cr-received` |
 | `verify` | PASS, last review has no findings and no decision follows | `finalize` |
 | `verify` | PASS, review resolved, re-review not needed | `finalize` |
+| `cr-request` | the round rule stopped the loop | none: awaiting the user's decision, no review dispatched |
+| `cr-request` | an unfavorable verdict with no findings | none: awaiting the user's ruling on the evidence gap |
 | `cr-request` | the full review archive was not saved (INCOMPLETE) | none: restore the full review archive first |
 | `cr-request` | reviewer unavailable | none: choose another reviewer or retry |
 | `cr-request` | findings, or a re-review leaves a finding not addressed | `cr-received` |
@@ -74,23 +76,26 @@ named owner.
 | `cr-request` | clean review of a plan | `implement` |
 | `cr-request` | clean code review, no full verify PASS on this tree | `verify` |
 | `cr-request` | clean code review, full verify PASS on this tree | `finalize` |
+| `cr-received` | the input is REVIEWER UNAVAILABLE | none: awaiting the user, with the coverage gap reported |
 | `cr-received` | an escalated finding, or the round rule stopped | none: awaiting the user; the Route says where the work goes after the ruling |
 | `cr-received` | Route: verification | `verify` |
 | `cr-received` | Route: spec change | `specify` |
 | `cr-received` | Route: plan change | `plan-craft` |
 | `finalize` | post-merge evidence pending | none: keep the local artifact and retry the authorized publication |
+| `finalize` | base missing the fork point, unfinished Git operation, a cleanup confirmation or another decision pending | none: awaiting the user, with the action named in the report |
 | `finalize` | integrated, PR opened or updated, kept, paused or discarded | a skill that records session learnings, when installed |
 | `finalize` | no full PASS on this tree, or the tree changed during the run | `verify` |
 | `finalize` | PASS judged on the working tree only | none: awaiting the user, who commits the work or chooses a draft PR |
 | `finalize` | PASS but no code review, or re-review still needed | `cr-request` |
 | `finalize` | an open review blocker | `cr-received` |
-| `finalize` | base missing the fork point, unfinished Git operation, or a decision pending | none: awaiting the user, with the action named in the report |
 | `resolve-ci` | cause in the workflow or environment, or a flake | none: awaiting the owner named in the report |
 | `resolve-ci` | cause fixed | `verify` |
+| `resolve-pr` | intake stopped or a user decision is needed | none: awaiting that decision, with the owner or reason |
 | `resolve-pr` | unresolved review findings | `cr-received`, then `verify` |
 | `resolve-pr` | failing checks | `resolve-ci` |
 | `resolve-pr` | no current independent review of this head and the change warrants one | `cr-request` |
 | `resolve-pr` | green and reviewed | `verify`, then `finalize` |
+| `resume-task` | nothing can run | none: awaiting the owner named in the report |
 | `resume-task` | state read from the journal and the tree | the stage the evidence names: `implement` for unfinished tasks, `verify` for a stale or missing verification, `cr-request` or `cr-received` for an open review, `finalize` for a clean PASS with closed reviews, `resolve-issue` for a saved issue-level run |
 
 ## Route types

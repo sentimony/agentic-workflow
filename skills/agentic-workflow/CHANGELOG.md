@@ -2,5 +2,5 @@
 
 ## [0.0.1] - 2026-12-02
 
-1. First version: an index of the agentflow chain with a transition table that replaces the `Next step` lines of the stage skills. Rows of one skill are ordered with stop rows and gates before the rows that move on (the round rule before FAIL in `verify`, post-merge evidence pending first in `implement` and `finalize`, an unsaved review archive first in `cr-request`).
+1. First version: an index of the agentflow chain with a transition table that replaces the `Next step` lines of the stage skills. Rows of one skill are ordered with stop rows and gates before the rows that move on (the round rule before FAIL in `verify`, post-merge evidence pending first in `implement` and `finalize`, the round rule, an unfavorable verdict without findings and an unsaved review archive first in `cr-request`, a pending cleanup confirmation or decision before the learnings row in `finalize`, and stop rows for `REVIEWER UNAVAILABLE` in `cr-received`, a stopped intake in `resolve-pr` and nothing to run in `resume-task`).
 2. Maps the `Route` types of `cr-received` (`verification`, `spec change`, `plan change`) to the skills that handle them.

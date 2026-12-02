@@ -55,6 +55,10 @@ Read [the run and transition contract](run-contract.md) before execution.
 3. Orchestrated skills return result, next action and evidence to this owner instead
    of recursively starting the next skill. Standalone skills use the same transition
    rule themselves. A resumed session needs fresh explicit invocation authority.
+   Map the `Route` field of a `cr-received` result to the next stage: `Route: verification`
+   to `verify`, `Route: spec change` to `specify`, `Route: plan change` to `plan-craft`.
+   Read the stage result from its explicit fields (`status`, `evidence`), never from a
+   next-step line of another skill.
 4. Use `scripts/workflow.py` for validation and durable local state. The trusted host
    provides verified snapshots and stage callbacks; the helper launches no service or
    arbitrary command. Persist before each stage and after its result via `checkpoint`.
@@ -85,8 +89,11 @@ Read [the run and transition contract](run-contract.md) before execution.
    For delegated `cr-received`, the host creates one unique `intake_binding_id` for
    that execution and supplies the installed owner's `artifact_root`; its receipt
    records the distinct post-fix identity. Child output cannot supply this binding ID.
-4. Keep active consultant/provider sessions in standalone cross-agent's registry.
-   Resolve's workflow state does not replace that registry or invent provider IDs.
+   The host binding's entrypoint is `skills/cr-received/scripts/owner_adapter.py` for a
+   delegated `cr-received` and `skills/cr-request/scripts/owner_adapter.py` for a delegated
+   `cr-request`; each `installed_root` is that skill's own directory.
+4. Keep active consultant/provider sessions in the registry of the delegated-session
+   launcher, when the host has one. Resolve's workflow state does not replace that registry or invent provider IDs.
 
 ## Security Model
 

@@ -237,13 +237,23 @@ class Transitions(unittest.TestCase):
 
 
 class Consultations(unittest.TestCase):
-    @unittest.skipUnless(os.environ.get('CROSS_AGENT_TEST_SOURCE'), 'explicit standalone source not supplied; pair unverified')
+    @unittest.skipUnless(os.environ.get('LAUNCHER_TEST_ENTRY'), 'LAUNCHER_TEST_ENTRY (path to the launcher script) not supplied; pair unverified')
     def test_actual_standalone_core_with_fake_read_only_agent(self):
         import importlib
-        core_scripts = Path(os.environ['CROSS_AGENT_TEST_SOURCE']) / 'skills/cross-agent/scripts'
-        sys.path.insert(0, str(core_scripts))
-        self.addCleanup(lambda: sys.path.remove(str(core_scripts)))
-        core = importlib.import_module('cross_agent')
+        import importlib.util
+        from types import SimpleNamespace
+        entry = Path(os.environ['LAUNCHER_TEST_ENTRY']).resolve()
+        sys.path.insert(0, str(entry.parent))
+        self.addCleanup(sys.path.remove, str(entry.parent))
+        spec = importlib.util.spec_from_file_location(entry.stem, entry)
+        launcher = importlib.util.module_from_spec(spec)
+        sys.modules[entry.stem] = launcher
+        spec.loader.exec_module(launcher)
+        request_api = importlib.import_module(entry.stem + '_request')
+        state_api = importlib.import_module(entry.stem + '_state')
+        core = SimpleNamespace(HostContext=launcher.HostContext, dispatch=launcher.dispatch,
+            load_config=request_api.load_config, parse_request=request_api.parse_request,
+            TaskContext=state_api.TaskContext)
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve(); binary = root / 'bin'; binary.mkdir()
             (binary / 'python3').symlink_to(sys.executable)

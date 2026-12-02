@@ -14,9 +14,9 @@
    disagreements and unavailable consultants. Consensus cannot approve a product change.
    Without auto, consultations are optional and do not delay the user's question.
 5. A delegated executor, explicit delegated invocation or inherited delegated marker
-   returns CONSULTATION_REQUIRED to its main host. It launches no nested cross-agent.
+   returns CONSULTATION_REQUIRED to its main host. It launches no nested delegated-session launcher.
    The main host coordinates responses and resumes the compatible executor session.
-6. The current cross-agent TaskContext supplies repository/conversation and canonical
+6. The current launcher TaskContext supplies repository/conversation and canonical
    issue. Its registry remains authoritative for provider/session/task identity. Review
    findings intake uses the separate installed owner adapter and host-generated binding;
    generic consultation does not claim that review adapter supports consultation role.

@@ -1,0 +1,49 @@
+{
+  "generated": "2026-12-02",
+  "sources": [
+    {
+      "repo": "sentimony/skills",
+      "commit": "914bb7884fa4d92fcbbfc88623c95c6a4e2b0b5e",
+      "skills": [
+        "agent-browser-debug",
+        "branch-finish",
+        "commit-all",
+        "cross-review",
+        "dashfix",
+        "debug",
+        "doc-preview",
+        "echarts",
+        "frontend-craft",
+        "gh-switch",
+        "inline-plan-dev",
+        "maintain-agents-md",
+        "negafix",
+        "parallel-agents",
+        "plan-crafting",
+        "playwright-debug",
+        "prose-craft",
+        "received-review",
+        "request-review",
+        "scope-triage",
+        "secret-hygiene",
+        "session-learnings",
+        "skill-crafting",
+        "skills-workflow",
+        "subagents-implement",
+        "tdd",
+        "transfer-context",
+        "typescript",
+        "verify-gate",
+        "vitest",
+        "worktree-isolation"
+      ]
+    },
+    {
+      "repo": "sentimony/cross-agent",
+      "commit": "52367165b49ba151538e7ab517db51776503ba5a",
+      "skills": [
+        "cross-agent"
+      ]
+    }
+  ]
+}

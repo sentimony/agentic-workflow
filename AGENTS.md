@@ -171,7 +171,9 @@
   agentflow skills follow this shape.
 - Skills of this plugin name no skill of another plugin, and `cr-request` and `cr-received` name
   no other skill at all; `scripts/check_skill_refs.py` enforces it in CI. The stage order lives
-  in the `agentic-workflow` skill.
+  in the `agentic-workflow` skill. The foreign names come from the committed snapshot
+  `scripts/foreign-skills.json`; refresh it with `python3 scripts/check_skill_refs.py --update-snapshot`
+  and commit it when the CI step that compares it with the live `main` of both repositories warns.
 1. The installed owner adapter (two identical copies, `scripts/test_adapter_copies.py`) reads its own
    `brief.md` and `lenses.md` headings. Keep Reviewer instructions, Result contract, Severity, Intent, System
    and Craft stable; after edits run the owner adapter fixture suite. The host-only

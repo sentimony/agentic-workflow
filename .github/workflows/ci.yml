@@ -111,13 +111,12 @@ jobs:
           PY
 
       - name: Check skill references
-        run: |
-          curl -fsSL https://raw.githubusercontent.com/sentimony/skills/main/skills.sh.json -o "$RUNNER_TEMP/skills.sh.json"
-          curl -fsSL https://raw.githubusercontent.com/sentimony/cross-agent/main/skills.sh.json -o "$RUNNER_TEMP/cross-agent.skills.sh.json"
-          python3 scripts/check_skill_refs.py --root . \
-            --foreign "$RUNNER_TEMP/skills.sh.json" \
-            --foreign "$RUNNER_TEMP/cross-agent.skills.sh.json" \
-            --isolated cr-request --isolated cr-received
+        run: python3 scripts/check_skill_refs.py --root . --isolated cr-request --isolated cr-received
+
+      - name: Compare the foreign skill snapshot with live main
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python3 scripts/check_skill_refs.py --root . --compare-snapshot
 
       - name: Check manifests, no own marketplace, and README versions
         run: |

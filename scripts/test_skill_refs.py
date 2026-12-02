@@ -1,9 +1,13 @@
 import contextlib
 import io
 import json
+import socket
+import subprocess
 import tempfile
 import unittest
+import urllib.request
 from pathlib import Path
+from unittest import mock
 
 import check_skill_refs as refs
 
@@ -15,12 +19,29 @@ def tree(root, files):
         path.write_text(text, encoding='utf-8')
 
 
-def foreign(root, skills):
-    path = root / 'foreign.json'
-    path.write_text(json.dumps({'groupings': [
-        {'title': 'Skills', 'skills': skills},
-        {'title': 'Deprecated', 'skills': ['old-skill']}]}), encoding='utf-8')
-    return str(path)
+SHA_A = 'a' * 40
+SHA_B = 'b' * 40
+
+
+def snapshot(repo, skills):
+    tree(repo, {'scripts/foreign-skills.json': json.dumps({'generated': '2026-12-01', 'sources': [
+        {'repo': 'sentimony/skills', 'commit': SHA_A, 'skills': skills},
+        {'repo': 'sentimony/cross-agent', 'commit': SHA_A, 'skills': ['cross-agent']}]})})
+
+
+def no_network():
+    """Fail the test on any attempt to reach the network or run git."""
+    stack = contextlib.ExitStack()
+    for target in (urllib.request, 'urlopen'), (subprocess, 'run'), (socket, 'create_connection'):
+        stack.enter_context(mock.patch.object(*target, side_effect=AssertionError('network used')))
+    return stack
+
+
+def run_main(args):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = refs.main(args)
+    return code, out.getvalue()
 
 
 class SkillRefs(unittest.TestCase):
@@ -28,13 +49,12 @@ class SkillRefs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             tree(root / 'repo', {'skills/own/SKILL.md': '# own\n', 'skills/pair/SKILL.md': '# pair\n', **files})
-            args = ['--root', str(root / 'repo'), '--foreign', foreign(root, ['other-skill', 'debug'])]
+            snapshot(root / 'repo', ['other-skill', 'debug'])
+            args = ['--root', str(root / 'repo')]
             for name in isolated:
                 args += ['--isolated', name]
-            out, err = io.StringIO(), io.StringIO()
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                code = refs.main(args)
-            return code, out.getvalue()
+            with no_network():
+                return run_main(args)
 
     def test_rule_a_violation_fails(self):
         for text in ('Run `other-skill` next.', 'Run `/other-skill <plan>`.', 'Use $other-skill.',
@@ -77,6 +97,65 @@ class SkillRefs(unittest.TestCase):
     def test_unknown_isolated_skill_is_an_error(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(self.run_check({}, isolated=['missing'])[0], 2)
+
+
+class Snapshot(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.repo = Path(temp.name)
+        tree(self.repo, {'skills/own/SKILL.md': '# own\n'})
+        snapshot(self.repo, ['other-skill', 'gone-skill'])
+
+    def live(self, sources):
+        return mock.patch.object(refs, 'live_source', side_effect=lambda repo: sources[repo])
+
+    def test_check_works_without_network(self):
+        with no_network():
+            self.assertEqual(run_main(['--root', str(self.repo)])[0], 0)
+            tree(self.repo, {'skills/own/SKILL.md': '# own\n\nRun `gone-skill`.\n'})
+            code, out = run_main(['--root', str(self.repo)])
+        self.assertEqual(code, 1)
+        self.assertIn('rule A: names `gone-skill`', out)
+
+    def test_compare_drift_warns_and_succeeds(self):
+        sources = {'sentimony/skills': (SHA_B, ['other-skill', 'new-skill']),
+                   'sentimony/cross-agent': (SHA_A, ['cross-agent'])}
+        with self.live(sources):
+            code, out = run_main(['--root', str(self.repo), '--compare-snapshot'])
+        self.assertEqual(code, 0)
+        self.assertIn('::warning', out)
+        self.assertIn('new: new-skill', out)
+        self.assertIn('gone: gone-skill', out)
+        self.assertNotIn('cross-agent: ', out.split('sentimony/skills')[0])
+
+    def test_compare_unavailable_source_warns_and_succeeds(self):
+        def down(repo):
+            raise OSError('network down')
+        with mock.patch.object(refs, 'live_source', side_effect=down):
+            code, out = run_main(['--root', str(self.repo), '--compare-snapshot'])
+        self.assertEqual(code, 0)
+        self.assertIn('::warning', out)
+        self.assertIn('unavailable', out)
+
+    def test_update_writes_names_commits_and_date(self):
+        sources = {'sentimony/skills': (SHA_B, ['new-skill', 'other-skill']),
+                   'sentimony/cross-agent': (SHA_B, ['cross-agent'])}
+        with self.live(sources):
+            self.assertEqual(run_main(['--root', str(self.repo), '--update-snapshot'])[0], 0)
+        data = json.loads((self.repo / 'scripts/foreign-skills.json').read_text('utf-8'))
+        self.assertRegex(data['generated'], r'^\d{4}-\d{2}-\d{2}\Z')
+        self.assertEqual([(s['repo'], s['commit'], s['skills']) for s in data['sources']],
+                         [('sentimony/skills', SHA_B, ['new-skill', 'other-skill']),
+                          ('sentimony/cross-agent', SHA_B, ['cross-agent'])])
+
+    def test_committed_snapshot_is_complete(self):
+        data = json.loads((Path(__file__).resolve().parent / 'foreign-skills.json').read_text('utf-8'))
+        self.assertRegex(data['generated'], r'^\d{4}-\d{2}-\d{2}\Z')
+        self.assertEqual([s['repo'] for s in data['sources']], list(refs.SOURCES))
+        for source in data['sources']:
+            self.assertRegex(source['commit'], r'^[0-9a-f]{40}\Z')
+            self.assertTrue(source['skills'])
 
 
 if __name__ == '__main__':

@@ -2,8 +2,11 @@
 """Check that skill files do not reference skills they must not name.
 
 Rule A: no skill file names a current skill of another plugin. The foreign names come
-from the "Skills" group of each foreign skills.sh.json passed with --foreign; the
-"Deprecated" group does not count.
+from the committed snapshot scripts/foreign-skills.json, so the check needs no network.
+The snapshot holds the "Skills" group of each foreign skills.sh.json (the "Deprecated"
+group does not count) with the source commit and the date. --update-snapshot rewrites it
+from the live main of each source; --compare-snapshot reports drift from live main as a
+GitHub warning and always exits 0.
 Rule B: an isolated skill (--isolated) names no other skill at all, its own plugin's
 included.
 
@@ -14,22 +17,75 @@ hyphenated name as a standalone token. Plain prose words such as
 debug or verify are not references. CHANGELOG.md files are history and are skipped.
 """
 import argparse
+import datetime
 import json
 import re
+import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 SKIP_NAMES = {'CHANGELOG.md', 'LICENSE'}
+SNAPSHOT = Path('scripts/foreign-skills.json')
+SOURCES = ('sentimony/skills', 'sentimony/cross-agent')
+NETWORK_TIMEOUT = 30
 # A state path under ~/.sentimony/<name>/ names a data directory, not a skill.
 STATE_PREFIX = '.sentimony'
 
 
-def skills_group(path):
-    data = json.loads(Path(path).read_text('utf-8'))
+def skills_group(data, origin):
     for group in data.get('groupings', []):
         if group.get('title') == 'Skills':
-            return list(group.get('skills', []))
-    raise ValueError(f'{path}: no "Skills" group')
+            return sorted(group.get('skills', []))
+    raise ValueError(f'{origin}: no "Skills" group')
+
+
+def live_source(repo):
+    """Return (commit, skills) of the live main of repo."""
+    url = f'https://github.com/{repo}'
+    out = subprocess.run(['git', 'ls-remote', url, 'refs/heads/main'], capture_output=True, text=True,
+                         timeout=NETWORK_TIMEOUT, check=True).stdout.split()
+    if not out:
+        raise OSError(f'{url}: no main branch')
+    commit = out[0]
+    raw = f'https://raw.githubusercontent.com/{repo}/{commit}/skills.sh.json'
+    with urllib.request.urlopen(raw, timeout=NETWORK_TIMEOUT) as response:
+        return commit, skills_group(json.load(response), raw)
+
+
+def read_snapshot(root):
+    return json.loads((root / SNAPSHOT).read_text('utf-8'))
+
+
+def update_snapshot(root):
+    sources = []
+    for repo in SOURCES:
+        commit, skills = live_source(repo)
+        sources.append({'repo': repo, 'commit': commit, 'skills': skills})
+    data = {'generated': datetime.datetime.now(datetime.timezone.utc).date().isoformat(), 'sources': sources}
+    (root / SNAPSHOT).write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    print(f'{SNAPSHOT}: ' + ', '.join(f"{s['repo']}@{s['commit'][:7]}" for s in sources))
+
+
+def compare_snapshot(root):
+    """Warn about drift between the snapshot and live main; never fail."""
+    title = '::warning title=Foreign skill snapshot::'
+    hint = f'refresh with python3 scripts/check_skill_refs.py --update-snapshot and commit {SNAPSHOT}'
+    for source in read_snapshot(root)['sources']:
+        repo = source['repo']
+        try:
+            commit, skills = live_source(repo)
+        except Exception as error:  # a failed fetch must not fail CI
+            print(f'{title}{repo}: live main unavailable ({error}); the check used the snapshot')
+            continue
+        new = sorted(set(skills) - set(source['skills']))
+        gone = sorted(set(source['skills']) - set(skills))
+        if new or gone:
+            print(f"{title}{repo}: snapshot {source['commit'][:7]} differs from main {commit[:7]}"
+                  f"; new: {', '.join(new) or 'none'}; gone: {', '.join(gone) or 'none'}; {hint}")
+        else:
+            print(f'{repo}: snapshot names match main {commit[:7]}')
+    return 0
 
 
 def own_skills(root):
@@ -105,11 +161,19 @@ def check(root, foreign, isolated):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--root', default='.', type=Path)
-    parser.add_argument('--foreign', action='append', default=[], help='skills.sh.json of another plugin')
     parser.add_argument('--isolated', action='append', default=[], help='skill that names no other skill')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--update-snapshot', action='store_true', help=f'rewrite {SNAPSHOT} from live main')
+    mode.add_argument('--compare-snapshot', action='store_true', help='warn about drift from live main, exit 0')
     args = parser.parse_args(argv)
     root = args.root.resolve()
-    foreign = sorted({name for path in args.foreign for name in skills_group(path)} - set(own_skills(root)))
+    if args.update_snapshot:
+        update_snapshot(root)
+        return 0
+    if args.compare_snapshot:
+        return compare_snapshot(root)
+    snapshot = read_snapshot(root)
+    foreign = sorted({name for source in snapshot['sources'] for name in source['skills']} - set(own_skills(root)))
     missing = [s for s in args.isolated if not (root / 'skills' / s / 'SKILL.md').is_file()]
     if missing:
         print('unknown isolated skill: ' + ', '.join(missing), file=sys.stderr)

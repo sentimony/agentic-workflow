@@ -3,7 +3,7 @@ name: specify
 description: Turns a request into an evidence-backed spec with checkable acceptance criteria behind an explicit approval, then starts plan-craft. Use when work has to be designed before any code - a new feature, product, UX, or architecture change, unclear success criteria, or a choice between materially different approaches - including a spec revision after a document review. Not for a fully specified mechanical change or a fix with known expected behavior.
 argument-hint: "[<request>] [--auto]"
 metadata:
-  version: "0.0.17"
+  version: "0.0.18"
 license: MIT
 ---
 

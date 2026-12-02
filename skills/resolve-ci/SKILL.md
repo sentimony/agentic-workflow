@@ -3,7 +3,7 @@ name: resolve-ci
 description: Reproduces one CI failure locally, finds its cause and verifies the fix. Use when the user gives a failing run, job or PR check and asks to find out why it fails. Not for review findings, for a flaky rerun without diagnosis, or for changing CI permissions.
 argument-hint: "<run-url|pr-url|#number>"
 metadata:
-  version: "0.0.1"
+  version: "0.0.2"
 license: MIT
 ---
 

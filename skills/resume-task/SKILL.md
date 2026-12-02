@@ -3,7 +3,7 @@ name: resume-task
 description: Restores an interrupted agentflow task from its journal and the current tree, then names the actual stage to continue. Use when work stopped midway across stages and the user asks to continue it, by plan path, spec path or branch. Not for continuing plan execution that `implement` already owns, or for restoring permissions from a saved run.
 argument-hint: "<plan-path|spec-path|branch> [--auto]"
 metadata:
-  version: "0.0.1"
+  version: "0.0.2"
 license: MIT
 ---
 

@@ -3,7 +3,7 @@ name: plan-craft
 description: Turns settled requirements into an ordered, multi-step implementation plan covering task order, acceptance-criteria coverage, and the execution choice. Use when an approved spec, accepted design, or requirements agreed in the conversation need a plan before any code, including a plan revision after a document review. Not for open design (specify) or executing a plan (implement).
 argument-hint: "[<spec-path>] [<plan-path>] [--auto]"
 metadata:
-  version: "0.0.19"
+  version: "0.0.20"
 license: MIT
 ---
 

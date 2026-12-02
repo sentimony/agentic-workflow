@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.19] - 2026-12-02
+
+1. The `Next step` lines are gone: a claim no task covers, a draft spec, a missing plan and a task too large for the edit path stop with a report in words. The wording about the post-merge recording step names no skill of another plugin.
+2. The description no longer ends by naming the devflow counterpart of the skill.
+3. Tree fingerprint reference describes its users by role.
+
 ## [0.0.18] - 2026-11-16
 
 1. Description names the renamed `sentimony/skills` skills `implement` and `subagents-implement` (were `plan-execution` and `plan-orchestration`).

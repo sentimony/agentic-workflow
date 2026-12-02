@@ -60,12 +60,8 @@
 - A review run that fails with `is_error: true` after a few turns and the log line "You've hit
   your session limit · resets <time>" hit the OAuth usage limit: re-request yngwald after that
   time instead of changing the workflow.
-- The `publish` footer check accepts the signature with the measured duration followed by a
-  `Next step` line in its full format, and the pre-0.0.6 order with the signature last. The
-  posted review drops the reason after ` · ` from the `Next step` line, on the owner's
-  choice: an accepted trade-off, not a defect for review. The chain form
-  (``Next step: `/verify <plan>` -> `/finalize` squash``) and the findings form
-  (`` Next step: `/cr-received PR #<n>` ``) carry no reason and stay whole.
+- The CI-review draft contract, including its closing lines, belongs to the shared Auto Reviewer
+  (`sentimony/github-workflows`); plugin skills do not print a `Next step` line.
   The shared repository tests the engine, including footer grammar, gates, ledgers,
   recovery, and merged summaries. Local tests check the caller contract.
   CI validates both review helpers:
@@ -73,7 +69,7 @@
   1. `python3 -m unittest discover -s skills/cr-received/scripts -p 'test_*.py'`
   2. `python3 -m unittest discover -s skills/cr-request/scripts -p 'test_*.py'`
 
-  Paired owner/core tests require an explicit `CROSS_AGENT_TEST_SOURCE`; without one
+  Paired owner/core tests require an explicit `LAUNCHER_TEST_ENTRY` (path to the launcher script file); without one
   CI reports that case skipped and makes no compatibility-pair claim.
 - The reviewer writes `review-actions.json` without a write PAT. Trusted publish
   validates its schema, identities, current PR head, and yngwald token ownership, then
@@ -171,19 +167,13 @@
    verified project contracts; unknown contracts block their actions. Native/full
    production acceptance remains unverified by synthetic tests. The installed review
    adapter remains owner of review policy; ordinary consultations use the generic core.
-- agentflow skills replace their sentimony/skills devflow counterparts (`scope-triage`,
-  `plan-craft`, `implement`, `subagents-implement`, `verify-gate`, `finalize`,
-  `request-review`, `received-review`, `cross-review`; the names `plan-craft`, `implement`
-  and `finalize` also belong to agentflow skills, here they mean the `sentimony/skills`
-  ones): a description is a minimal
-  thesis followed by `Use when ...`, without `You MUST`, and ends by naming the devflow skill it
-  replaces. All eleven agentflow skills follow the thesis and `Use when` shape; the seven with a
-  devflow counterpart also end with `Replaces devflow <skill>.` (`resolve-issue`
-  and the entry points `resolve-pr`, `resolve-ci`, `resume-task` replace none).
-  `session-learnings` lives in `sentimony/skills`; `finalize` and `implement` name it
-  "when installed", with no plugin dependency.
-1. The installed cross-agent owner adapter reads its own `brief.md` and `lenses.md`
-   headings. Keep Reviewer instructions, Result contract, Severity, Intent, System
+- A skill description is a minimal thesis followed by `Use when ...`, without `You MUST`; all
+  agentflow skills follow this shape.
+- Skills of this plugin name no skill of another plugin, and `cr-request` and `cr-received` name
+  no other skill at all; `scripts/check_skill_refs.py` enforces it in CI. The stage order lives
+  in the `agentic-workflow` skill.
+1. The installed owner adapter (two identical copies, `scripts/test_adapter_copies.py`) reads its own
+   `brief.md` and `lenses.md` headings. Keep Reviewer instructions, Result contract, Severity, Intent, System
    and Craft stable; after edits run the owner adapter fixture suite. The host-only
    closing-line rules after the Not checkable paragraph stay outside reviewer context.
 2. A delegated CLI reviewer and same-host subagent can read local review archives

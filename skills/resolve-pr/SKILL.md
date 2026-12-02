@@ -3,7 +3,7 @@ name: resolve-pr
 description: Takes over an existing pull request and drives it through review findings, failing checks and verification toward merge readiness. Use when the user asks to pick up, fix up or finish a PR that already has an implementation. Not for starting from an issue, a plan without a PR, or merging without the project's gates.
 argument-hint: "<pr-url|#number> [--auto]"
 metadata:
-  version: "0.0.1"
+  version: "0.0.2"
 license: MIT
 ---
 

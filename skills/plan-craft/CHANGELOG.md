@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.20] - 2026-12-02
+
+1. The `Next step` lines are gone: an undecided spec, a spec change planning needs, and the no-plan handoff to `implement` are stated in words. The plan template and the plan-structure test no longer expect the line.
+2. The description no longer ends by naming the devflow counterpart of the skill.
+
 ## [0.0.19] - 2026-11-21
 
 1. The preview skill is `doc-preview` again (renamed back from `md-preview` in `sentimony/skills` v0.0.115).

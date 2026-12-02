@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.18] - 2026-12-02
+
+1. The `Next step` section with the fenced prompt is gone from the spec template and the `Short conclusion` rules; the transition after approval is stated conditionally in words.
+2. The description no longer ends by naming the devflow counterpart of the skill.
+
 ## [0.0.17] - 2026-11-21
 
 1. The preview skill is `doc-preview` again (renamed back from `md-preview` in `sentimony/skills` v0.0.115).

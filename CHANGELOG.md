@@ -3,6 +3,10 @@
 The historical entries below were reconstructed from annotated release tags and
 Git commit subjects. Skill changelogs retain the detailed skill history.
 
+## [0.0.37] - 2026-12-02
+
+1. agentic-workflow 0.0.2: the `description` is quoted, so the frontmatter parses as YAML; in 0.0.36 a host could skip the skill. The text is unchanged.
+
 ## [0.0.36] - 2026-12-02
 
 1. agentic-workflow 0.0.1: new index skill with the order of the stages, a transition table for each result, and the skill each `cr-received` `Route` type leads to. It replaces the `Next step` lines.

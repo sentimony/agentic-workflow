@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.2] - 2026-12-02
+
+1. The `description` is quoted: the unquoted value held `: ` inside a plain scalar, so the frontmatter was invalid YAML and a host could skip the skill. The text is unchanged.
+
 ## [0.0.1] - 2026-12-02
 
 1. First version: an index of the agentflow chain with a transition table that replaces the `Next step` lines of the stage skills. Rows of one skill are ordered with stop rows and gates before the rows that move on (the round rule before FAIL in `verify`, post-merge evidence pending first in `implement` and `finalize`, the round rule, an unfavorable verdict without findings and an unsaved review archive first in `cr-request`, a pending cleanup confirmation or decision before the learnings row in `finalize`, and stop rows for `REVIEWER UNAVAILABLE` in `cr-received`, a stopped intake in `resolve-pr` and nothing to run in `resume-task`).

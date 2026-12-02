@@ -4,8 +4,9 @@
   "groupings": [
     {
       "title": "Skills",
-      "description": "Agentic Workflow, one change from request to merge (resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cr-received, finalize).",
+      "description": "Agentic Workflow, one change from request to merge (agentic-workflow, resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cr-received, finalize).",
       "skills": [
+        "agentic-workflow",
         "resolve-issue",
         "resolve-pr",
         "resolve-ci",

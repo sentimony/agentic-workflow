@@ -17,6 +17,7 @@ Version: `v0.0.35`
 
 | Skill | Version | Command | Description |
 | --- | --- | --- | --- |
+| [agentic-workflow](skills/agentic-workflow/SKILL.md) | 0.0.1 | `/agentic-workflow` | Index of the agentflow chain: which skill follows which, a transition table for each result, and the skill each `cr-received` Route type leads to. |
 | [specify](skills/specify/SKILL.md) | 0.0.17 | `/specify` | Triage a request into a direct change, a short note, or a full design, and write an approved spec with checkable acceptance criteria. |
 | [plan-craft](skills/plan-craft/SKILL.md) | 0.0.19 | `/plan-craft` | Turn an approved spec into a task plan with exact files, checks, and commits, ending in an execution record the chain fills in. |
 | [implement](skills/implement/SKILL.md) | 0.0.18 | `/implement` | Execute a plan with resumable task evidence; after merge, publish authorized completion evidence with readback or retain an explicit local pending record. |

@@ -1,0 +1,6 @@
+# Changelog
+
+## [0.0.1] - 2026-12-02
+
+1. First version: an index of the agentflow chain with a transition table that replaces the `Next step` lines of the stage skills.
+2. Maps the `Route` types of `cr-received` (`verification`, `spec change`, `plan change`) to the skills that handle them.

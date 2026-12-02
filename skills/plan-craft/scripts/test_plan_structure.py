@@ -58,12 +58,6 @@ Body mentions `## Review focus` in a span.
 
 1. Done.
 
-## Next step
-
-```text
-go
-```
-
 ## Execution record
 
 ```text

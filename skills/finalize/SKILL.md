@@ -1,6 +1,6 @@
 ---
 name: finalize
-description: Decides how verified work leaves the branch. Use when verified work awaits merge, push, a pull request (PR), keeping or discarding the branch, or worktree cleanup. Not for unverified work (verify), open review findings (cr-received), a plain commit, or release work with its own checklist. Replaces devflow finalize.
+description: Decides how verified work leaves the branch. Use when verified work awaits merge, push, a pull request (PR), keeping or discarding the branch, or worktree cleanup. Not for unverified work (verify), open review findings (cr-received), a plain commit, or release work with its own checklist.
 argument-hint: "[merge|pr|squash|keep|discard|pause] [--draft] [--auto]"
 metadata:
   version: "0.0.17"
@@ -28,7 +28,7 @@ again.
 2. With `--auto`, continue permitted stage transitions and pass the flag to every invoked
    skill. When invoked by `resolve-issue`, return the result, next action and evidence to
    that orchestrator; do not also launch the next stage yourself. A standalone invocation
-   owns its permitted next step. Saved mode is history, never authority in a new session.
+   owns its permitted next stage. Saved mode is history, never authority in a new session.
 3. Critical clarification, product/public-contract changes and conflicting permissions
    still require the user. Under auto the workflow host first consults all configured
    other agent families; delegated executors return a consultation handoff to their host.
@@ -45,16 +45,16 @@ from the session queue in the same turn; stop only when there is none.
 Under `--auto`, a gate failure that a local step heals (`verify`, `cr-request`, or
 `verify` after this run merged the base into the branch) runs that step in the same turn
 and comes back to the option already chosen: the chain started from here returns to
-`finalize` when its `Next step` is `finalize`, instead of ending the turn there; any other
+`finalize` when its result routes back to `finalize`, instead of ending the turn there; any other
 result stops. Choosing the option confirms its integration and its push; deleting a
 branch or a workspace outside verified task-created cleanup scope and the `--force`
 operation in step 6 still need their own applicable authorization.
 
 After a successful `merge`, `squash`, `pr`, `keep`, or `discard` under `--auto`, start
-`session-learnings --auto` in recording mode when that skill is installed (it belongs to
-the `skills` plugin), or return that next action to the orchestrator, once no
+a skill that records the session's lasting learnings, in recording mode with `--auto`, when one is installed, or return
+that next action to the orchestrator, once no
 confirmation of step 6 is pending; with one pending, the turn ends on it, and
-`session-learnings` follows the user's answer. Post-merge `evidence-pending`
+that recording step follows the user's answer. Post-merge `evidence-pending`
 also keeps the cycle incomplete; preserve its artifact and follow
 [post-merge.md](../implement/post-merge.md) without editing the tracked host
 on the base.
@@ -79,8 +79,8 @@ Show this overview to the user. Read the state again right before every action i
 step 5, since an earlier action, another session, or the forge may have changed it:
 update an existing PR, do not merge an already merged branch, skip a removed worktree.
 
-An unfinished merge or rebase stops the skill: report it and end with
-`Next step: none - finish or abort the <operation> first`.
+An unfinished merge or rebase stops the skill: report it and end by saying in
+words that the user must finish or abort the operation first.
 
 ## 2. Find the base branch
 
@@ -157,16 +157,15 @@ Only commits leave the branch. Other uncommitted paths do not fail the gate: the
 where they are, and the report lists them as not integrated.
 
 When the gate fails - the reasons the script prints, or a failed fingerprint recipe -
-integrate nothing, name each reason, and end with
-`Next step: verify - no full PASS on the current tree`; `context-missing` ends with
-`Next step: verify - Verify line has no context digest`, an `open-blocker:<id>` with
-`Next step: cr-received - open review blocker <id>`. A `working`
-verdict ends with
-`Next step: none - commit the work for a verdict on a commit, or choose pr --draft`; by
+integrate nothing, name each reason, and end by saying that `verify` is needed: no full
+`PASS` on the current tree; `context-missing` ends the same way, naming that the Verify line
+has no context digest, and an `open-blocker:<id>` ends by saying that `cr-received` is needed
+for open review blocker `<id>`. A `working` verdict ends by saying in words that the user
+must commit the work for a verdict on a commit, or choose `pr --draft`; by
 design, a draft carries only what is committed, and the report lists the rest as not
-integrated. When only the review is missing, end with
-`Next step: cr-request - no code review on this tree`; when only the re-review is missing,
-with `Next step: cr-request - re-review still needed on this tree`.
+integrated. When only the review is missing, end by saying that `cr-request` is needed:
+no code review on this tree; when only the re-review is missing, that `cr-request` is
+needed because a re-review is still needed on this tree.
 
 Before expensive checks, ready creation or draft promotion, waiting for CI, and merge,
 read full current PR head/base SHAs and mergeability from the forge. Pin these to the
@@ -222,14 +221,14 @@ names the branch. Without that confirmation, do nothing.
 
 **`pause`.** Commit the current work, without the `Initial dirty state` paths unless the
 user includes them, with a message that starts with `wip:` and contains the continuation
-note: the intent, what is verified and on which fingerprint, the next step, and the key
+note: the intent, what is verified and on which fingerprint, what comes next, and the key
 files. Show the note in the response too. With nothing uncommitted, show the note only
 and make no commit. Do not push unless asked.
 
 **`merge`.** The base receives only verified content. When the base has moved past the
 merge-base, first merge the base into the branch; if the fingerprint then differs from
-the verified one, stop with `Next step: verify - tree changed after merging the base`
-before the base changes. Then, in the worktree that has the base checked out
+the verified one, stop before the base changes and say that `verify` is needed: the tree
+changed after merging the base. Then, in the worktree that has the base checked out
 (`git worktree list`), or after `git switch <base>` when none has, fast-forward the base
 to the branch (`git merge --ff-only <branch>`).
 
@@ -324,23 +323,20 @@ and `HEAD` the worktree ended on and whether `HEAD` equals `origin/<base>`, and 
 of the record host: merged with the change or existing local changes preserved in
 place. Report post-merge production status separately from evidence status, with
 repo/PR/task/attempt, merge/deployment identity, and canonical URL or local pending
-path. Do not copy completion lines back to the tracked host on the base. The last line
-follows the table below; `evidence-pending` takes precedence over ordinary completion.
+path. Do not copy completion lines back to the tracked host on the base. The report ends
+by saying in words what comes next, following the table below; `evidence-pending` takes
+precedence over ordinary completion.
 
-| Outcome | Next step |
+| Outcome | The report ends by saying |
 | --- | --- |
-| post-merge evidence is pending | `Next step: none - evidence-pending, preserve the local artifact and retry authorized publication` |
-| integrated (`merge`, `squash`), PR opened or updated, kept, paused, or discarded on request | `Next step: session-learnings - record what this change taught` (when installed) |
-| no full `PASS` on the current tree, or the tree changed during the run | `Next step: verify - no full PASS on the current tree` |
-| full `PASS` judged on the working tree (`working`) | `Next step: none - commit the work for a verdict on a commit, or choose pr --draft` |
-| full `PASS`, but no `Review` (or `Ruling: no review`) for `merge` or `squash` | `Next step: cr-request - no code review on this tree` |
-| full `PASS`, but `Re-review: needed` with no later review on this tree | `Next step: cr-request - re-review still needed on this tree` |
-| the remote base lacks the fork point | `Next step: none - push the base, target the stacked PR's branch, or confirm the commits are this branch's work` |
-| unfinished Git operation or a decision is pending | `Next step: none - <what the user must do>` |
-
-Name the skill in `Next step` as inline code in the host's invocation form: `/<skill>` in
-Claude Code, `$<skill>` in Codex; `none` stays plain text. Skill names in the rows above
-and in the earlier `Next step` lines of this skill are shown bare.
+| post-merge evidence is pending | nothing runs next: the local artifact is preserved and authorized publication is retried |
+| integrated (`merge`, `squash`), PR opened or updated, kept, paused, or discarded on request | a skill that records lasting learnings, when installed, can record what this change taught |
+| no full `PASS` on the current tree, or the tree changed during the run | `verify` is needed: no full `PASS` on the current tree |
+| full `PASS` judged on the working tree (`working`) | the user must commit the work for a verdict on a commit, or choose `pr --draft` |
+| full `PASS`, but no `Review` (or `Ruling: no review`) for `merge` or `squash` | `cr-request` is needed: no code review on this tree |
+| full `PASS`, but `Re-review: needed` with no later review on this tree | `cr-request` is needed: re-review still needed on this tree |
+| the remote base lacks the fork point | the user must push the base, target the stacked PR's branch, or confirm the commits are this branch's work |
+| unfinished Git operation or a decision is pending | what the user must do |
 
 ## Prohibitions
 
@@ -398,5 +394,5 @@ this option choice grants no evidence-comment or production permission.
 - [Squash merge on the forge](squash.md)
 - [PR title and body](pr-body.md)
 - [Post-merge evidence and recovery](../implement/post-merge.md)
-- Next step: `session-learnings` (when installed), `verify` when the gate fails, or `cr-request` when a
-  review or a re-review is still needed
+- Follow-ups: a skill that records lasting learnings (when installed), `verify` when the gate fails, or
+  `cr-request` when a review or a re-review is still needed

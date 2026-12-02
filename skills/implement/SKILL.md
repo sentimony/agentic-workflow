@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Executes a plan task by task with evidence, drift handling, and a resumable execution record. Use when an existing plan is to be run in the current session or through subagents, when resuming an interrupted execution, or when one or two edits with an obvious approach need doing without a plan. Not for writing a plan (plan-craft), checking finished work (verify), acting on review findings (cr-received), or merging, pushing, or opening a pull request (finalize). Replaces devflow implement and subagents-implement.
+description: Executes a plan task by task with evidence, drift handling, and a resumable execution record. Use when an existing plan is to be run in the current session or through subagents, when resuming an interrupted execution, or when one or two edits with an obvious approach need doing without a plan. Not for writing a plan (plan-craft), checking finished work (verify), acting on review findings (cr-received), or merging, pushing, or opening a pull request (finalize).
 argument-hint: "[<plan-path>|<spec-path>] [--inline|--subagents] [--auto]"
 metadata:
   version: "0.0.18"
@@ -15,7 +15,7 @@ After integration, task completion goes to canonical PR evidence with a local pe
 copy, following [post-merge.md](post-merge.md); the tracked host stays unchanged.
 
 ```text
-plan -> mode -> isolation -> clean start -> task loop -> drift and blockers -> record -> next step
+plan -> mode -> isolation -> clean start -> task loop -> drift and blockers -> record -> report
 ```
 
 Arguments are optional: a path to the plan or to a spec, `--inline` or `--subagents`
@@ -27,7 +27,7 @@ to choose the mode, and `--auto`.
 2. With `--auto`, continue permitted stage transitions and pass the flag to every invoked
    skill. When invoked by `resolve-issue`, return the result, next action and evidence to
    that orchestrator; do not also launch the next stage yourself. A standalone invocation
-   owns its permitted next step. Saved mode is history, never authority in a new session.
+   owns its permitted next stage. Saved mode is history, never authority in a new session.
 3. Critical clarification, product/public-contract changes and conflicting permissions
    still require the user. Under auto the workflow host first consults all configured
    other agent families; delegated executors return a consultation handoff to their host.
@@ -56,8 +56,8 @@ the candidates. Read the plan header (`Spec`, `Goal`, `Global constraints`,
 Re-entry after `FAIL`: when the record's last `Verify` line is a `FAIL`, map each failing
 claim of that run (its source tag in the last `Round verify` line or the `verify` report)
 to the task that covers it, and return that task to `pending` with a `Ruling` naming the
-claim. Claims tagged `R<n>-F<k>` belong to `cr-received`. A claim no task covers ends with
-`Next step: plan-craft - <the claim>` (under `--auto`, the plan revision in the same
+claim. Claims tagged `R<n>-F<k>` belong to `cr-received`. A claim no task covers stops the run with a report that
+`plan-craft` must revise the plan for that claim (under `--auto`, the plan revision in the same
 turn); this skill never adds tasks itself. A spec without a plan whose
 `## Verification record` ends in a `FAIL` is a candidate the same way: one or two edits
 for the failing claims, more goes to `plan-craft`. Every `FAIL` -> `implement` cycle is an
@@ -66,23 +66,21 @@ automatic round of the `verify` loop under the Round rule; `verify` writes its
 
 Check the spec's `Status` here, before `Base` is written. When it is not `approved`:
 
-- fresh start (`Base: unset`): do not start; write nothing and stop with
-  `Next step: specify - <spec path> is a draft, awaiting approval`;
+- fresh start (`Base: unset`): do not start; write nothing and stop, reporting in words that the spec at its path
+  is a draft awaiting approval (`specify`);
 - resume (`Base` is set) with no task marked `blocked - conflicting intent` for this
   spec: stop the same way, since nothing says which tasks the change touches;
 - resume with marked tasks: those tasks and the tasks that depend on them wait,
   independent tasks continue, and once only waiting tasks remain, stop with the same
-  line.
+  report.
 
 No plan at all (standalone call, the `no plan needed` handoff of `plan-craft`, or the
 `direct` route of `specify`): take the spec path from the argument or from the handoff
-line `Next step: implement - no plan needed: <the edit> - spec <path>`, the path after
-the last ` - spec ` (`<the edit>` may itself contain ` - `). A spec that is not
+that names the edit and the spec path (`<the edit>` may itself contain ` - `). A spec that is not
 `approved` stops as above, before `Base` is written.
 
 - one or two edits whose approach is obvious - do them inline, without a plan file;
-- anything larger, or with a real design choice - stop with
-  `Next step: plan-craft - <why a plan is needed>`.
+- anything larger, or with a real design choice - stop and report in words why a plan is needed (`plan-craft`).
 
 Record host: the plan when there is one (argument, conversation, or `Branch:` of its record);
 otherwise the spec (argument, conversation, or `Branch:` of its `## Verification record`;
@@ -147,7 +145,7 @@ differs from the reference, tasks compare themselves with the control and the dr
 into the report as known. A long gate may run in the background beside the first tasks, but
 it finishes before the task that consumes it. A baseline that already fails is recorded and
 reported, not fixed silently: the tasks still go ahead, the report lists the failure,
-and with no other blocker the next step is still `verify`.
+and with no other blocker the next stage is still `verify`.
 
 On resume (`Base` is set), follow the resume rule in [journal.md](journal.md):
 a task marked `done` with no trace in the tree or the history goes back to `pending`,
@@ -326,27 +324,23 @@ any overlap before starting the next wave.
 
 End with: the tasks and their states with evidence, rulings made (and any awaiting a
 decision), a spec sent back to `draft` and why, deferred items, checks not run with the
-reason, and, when the policy kept the work uncommitted, that fact and the paths. The last
-line follows the table; the first matching row wins:
+reason, and, when the policy kept the work uncommitted, that fact and the paths. End the
+report by saying in words what comes next; the first matching row wins:
 
 For post-merge work, report production status separately from evidence status, the
 repo/PR/task/attempt and merge/deployment identity, and canonical URL or local pending
-path. An `evidence-pending` result keeps the cycle incomplete and ends with
-`Next step: none - evidence-pending, preserve the local artifact and retry authorized publication`.
+path. An `evidence-pending` result keeps the cycle incomplete and ends by saying that
+nothing runs next: the local artifact is preserved and authorized publication is retried.
 It takes precedence over the table's ordinary completion row.
 
-| Condition | Last line |
+| Condition | The report ends by saying |
 | --- | --- |
-| a task needs a material change to the approved spec; its `Status` is back to `draft` (step 6) | `Next step: specify - <the decision Task <n> would change>` |
-| the plan's spec is a draft | `Next step: specify - <spec path> is a draft, awaiting approval` |
-| a task is `blocked`, a `Ruling` awaits the user, or an `Outward` task awaits its confirmation after a full `PASS` | `Next step: none - awaiting user` |
-| the Round rule stopped a task | `Next step: none - <cause>, awaiting user` |
-| a failing claim of the last `Verify` has no task, or, with no plan, the change is more than one or two obvious edits | `Next step: plan-craft - <the claim, or why a plan is needed>` |
-| all tasks are `done` except `Outward` tasks still waiting for a full `PASS`, or the edit without a plan has its evidence (a task-less plan-journal from before 0.0.5: `Base` and its evidence) | `Next step: verify - all tasks done, check the tree` |
-
-Name the skill in `Next step` as inline code in the host's invocation form: `/<skill>`
-in Claude Code, `$<skill>` in Codex; `none` stays plain text. Skill names in the rows
-above are shown bare.
+| a task needs a material change to the approved spec; its `Status` is back to `draft` (step 6) | `specify` must settle the decision Task <n> would change |
+| the plan's spec is a draft | the spec at its path is a draft awaiting approval (`specify`) |
+| a task is `blocked`, a `Ruling` awaits the user, or an `Outward` task awaits its confirmation after a full `PASS` | it awaits the user |
+| the Round rule stopped a task | it awaits the user, with the cause |
+| a failing claim of the last `Verify` has no task, or, with no plan, the change is more than one or two obvious edits | `plan-craft` is needed, with the claim or why a plan is needed |
+| all tasks are `done` except `Outward` tasks still waiting for a full `PASS`, or the edit without a plan has its evidence (a task-less plan-journal from before 0.0.5: `Base` and its evidence) | `verify` is next: all tasks done, check the tree |
 
 `done` here is a task state, not a claim that the work is complete; that claim belongs to
 `verify`.

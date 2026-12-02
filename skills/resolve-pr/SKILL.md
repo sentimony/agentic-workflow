@@ -35,10 +35,8 @@ PR state and routes to the existing skills, which return their results here.
    authority; the Round rule, quality gates and explicit prohibitions stay in force, and
    a product ambiguity goes through `specify` and the user.
 
-The last line of the result is ``Next step: `/<skill>` - <what>`` for the next routed stage
-(the skill name as inline code in the host's invocation form: `/<skill>` in Claude Code,
-`$<skill>` in Codex), or `Next step: none - <owner or reason>` when a user decision is
-needed.
+The result ends by naming the next routed stage and why; when a user decision is
+needed, it says in words that it awaits that decision, with the owner or reason.
 
 ## Security Model
 

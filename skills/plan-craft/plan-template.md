@@ -87,15 +87,6 @@ external service), never for pushing or merging the work branch:>
 1. <First key point>
 2. <Second key point>
 
-## Next step
-
-```text
-<Localized prompt naming this exact plan path and the next skill and action, based on
-review and execution choice; pending mandatory or selected review comes first. When
-no review is pending and mode is unset, offer the actual numbered execution choices;
-when chosen, name the mode for implement. Keep blocking questions visible.>
-```
-
 ## Execution record
 
 ```text
@@ -104,10 +95,8 @@ Task <n>: pending
 ```
 ````
 
-Use numbered lists in new content and edited sections. Refresh the conclusion and
-prompt after substantive changes and when review or execution state changes. The prompt
-is a snapshot: direct its reader to check the execution record and current review state
-before acting. Keep the execution record last and preserve its history.
+Use numbered lists in new content and edited sections. Refresh the conclusion
+after substantive changes and when review or execution state changes. Keep the execution record last and preserve its history.
 
 ## Field notes
 
@@ -227,5 +216,5 @@ Ruling: plan revised after spec re-approval - <spec path>
 | `cr-request` | `Review`, `Finding` |
 | `cr-received` | `Received`, `Ruling` (`superseded by`, `escalation decided`, others), `Deferred` |
 | `finalize` | `Ruling: no review - <user's reason> - <cost if wrong>` |
-| a skill that starts a round past the limit (`verify`, `cr-request`, `cross-agent`) | `Ruling: round R<n> started by the user past the limit - ...` |
+| a skill that starts a round past the limit (`verify`, `cr-request`, the delegated-session launcher) | `Ruling: round R<n> started by the user past the limit - ...` |
 | any skill with a loop | `Round` |

@@ -565,6 +565,29 @@ class CrReceivedRoute(unittest.TestCase):
                        measure_identity=lambda *args: dict(state['identity']))
             self.assertEqual(calls[0], stage)
 
+    def test_reconciled_record_with_route_stops_before_stage(self):
+        for route, stage in (('spec change', 'specify'), ('plan change', 'plan-craft')):
+            for auto in (True, False):
+                state = w.record(self.pending(), 'passed', evidence=['reconciled decision'], route=route)
+                calls = []
+                result = w.run_loop(state, w.Invocation(auto=auto), lambda s, *a: calls.append(s) or {},
+                                    measure_identity=lambda *args: dict(state['identity']))
+                self.assertEqual(calls, [])
+                self.assertEqual((result['current_stage'], result['status']), (stage, 'awaiting-user'))
+                self.assertEqual(result['question']['route'], route)
+                self.assertEqual(result['question']['evidence'], ['reconciled decision'])
+
+    def test_stop_answer_blocks_route_stage(self):
+        result, calls, execute, state = self.run_route('spec change')
+        result = w.answer_question(result, 'Stop')
+        self.assertEqual((result['current_stage'], result['status']), ('specify', 'blocked'))
+        self.assertIn('User stopped at review route "spec change"', result['blockers'][0])
+        w.validate_state(json.loads(json.dumps(result)))
+        calls.clear()
+        w.run_loop(result, w.Invocation(auto=True, requirements_approved=True), execute,
+                   measure_identity=lambda *args: dict(state['identity']))
+        self.assertEqual(calls, [])
+
     def test_manual_route_also_awaits_user(self):
         result, calls, _, _ = self.run_route('plan change', auto=False)
         self.assertEqual((result['current_stage'], result['status']), ('plan-craft', 'awaiting-user'))

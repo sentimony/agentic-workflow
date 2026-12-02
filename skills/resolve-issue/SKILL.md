@@ -55,15 +55,15 @@ Read [the run and transition contract](run-contract.md) before execution.
 3. Orchestrated skills return result, next action and evidence to this owner instead
    of recursively starting the next skill. Standalone skills use the same transition
    rule themselves. A resumed session needs fresh explicit invocation authority.
-   The `Route` field of a `cr-received` result names the next stage: `Route: verification`
-   continues to `verify` (`scripts/workflow.py` advances a passed `cr-received` stage there);
-   The stage outcome carries the route in an explicit optional `route` field (`verification`,
-   `spec change` or `plan change`; any other value is rejected, absent means `verification`).
-   `scripts/workflow.py` stores it in the stage record; on a passed `cr-received` outcome with
-   `spec change` or `plan change` it moves `current_stage` to `specify` or `plan-craft`, sets
-   `awaiting-user` with the route in its question even under `--auto`, and keeps the record and
-   evidence. The run resumes at that stage only after the user's transition (`answer_question`),
-   since the approved spec or plan changes.
+   The `Route` field of a `cr-received` result names the next stage. The stage outcome carries
+   it in an explicit optional `route` field (`verification`, `spec change` or `plan change`;
+   any other value is rejected, absent means `verification`), and `scripts/workflow.py` stores
+   it in the stage record. `verification` continues to `verify`. A passed `cr-received` record
+   with `spec change` or `plan change`, live or reconciled by the host after an interruption,
+   moves `current_stage` to `specify` or `plan-craft` and sets `awaiting-user` with the route
+   in its question even under `--auto`, keeping the record and evidence. Only the answer
+   `Continue` (`answer_question`) resumes the run at that stage, since the approved spec or plan
+   changes; any other answer blocks the run before that stage starts.
    Read the stage result from its explicit fields (`status`, `evidence`), never from a
    next-step line of another skill.
 4. Use `scripts/workflow.py` for validation and durable local state. The trusted host

@@ -397,6 +397,11 @@ def answer_question(state, answer):
     result.pop('question', None)
     result.pop('handoff', None)
     result.pop('consultation_batch', None)
+    question = state['question']
+    if 'route' in question and answer.strip().lower() != 'continue':
+        result['status'] = 'blocked'
+        result['blockers'] = ['User stopped at review route "%s"; %s not started' % (question['route'], result['current_stage'])]
+        return result
     result['status'] = 'pending'
     return result
 
@@ -414,6 +419,17 @@ def _terminal_record(state):
     if 'pre_identity' in entry:
         _identity(entry['pre_identity'])
     return entry
+
+
+def _route_stop(state, entry):
+    """A spec or plan change after review needs the user's transition, even under auto."""
+    result = copy.deepcopy(state)
+    route = entry['route']
+    result['current_stage'] = ROUTE_STAGES[route]
+    result['status'] = 'awaiting-user'
+    result['question'] = {'question': 'Review route "%s": continue at %s?' % (route, result['current_stage']),
+        'route': route, 'evidence': list(entry['evidence']), 'options': ['Continue', 'Stop']}
+    return result
 
 
 def _advance(state, invocation, entry):
@@ -500,6 +516,8 @@ def run_loop(state, invocation, execute, *, consult=None, host_family='codex',
                 return save(result)
         if result['status'] in ('passed', 'skipped'):
             entry = _terminal_record(result)
+            if stage == 'cr-received' and entry['status'] == 'passed' and entry.get('route') in ROUTE_STAGES:
+                return save(_route_stop(result, entry))
             if stage == 'specify' and not invocation.requirements_approved:
                 return question(result, {'question':'Approve the clarified product requirements?',
                     'evidence':entry['evidence'], 'options':['Approve','Revise']})
@@ -558,12 +576,7 @@ def run_loop(state, invocation, execute, *, consult=None, host_family='codex',
             result = save(result)
             continue
         if outcome['status'] == 'passed' and route in ROUTE_STAGES:
-            # The approved spec or plan changes: the user's transition is required, even under auto.
-            result['current_stage'] = ROUTE_STAGES[route]
-            result['status'] = 'awaiting-user'
-            result['question'] = {'question': 'Review route "%s": continue at %s?' % (route, result['current_stage']),
-                'evidence': list(result['records'][-1]['evidence']), 'options': ['Continue', 'Stop']}
-            return save(result)
+            return save(_route_stop(result, result['records'][-1]))
         result = save(_advance(result, invocation, result['records'][-1]))
         if not invocation.auto:
             return result

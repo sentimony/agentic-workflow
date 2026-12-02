@@ -41,7 +41,7 @@ def patterns(name, markdown):
     edge = r'(?![A-Za-z0-9_-])'
     forms = [
         r'`[/$]?' + n + r'(?:[ \t\[][^`\n]*)?`',
-        r'(?:^|(?<=[\s(\[{"\'>,;:|=]))[/$]' + n + edge,
+        r'(?:^|(?<=[\s(\[{"\'>,;:|=*_]))[/$]' + n + edge,
         r'(?<![A-Za-z0-9_.-])skills/' + n + edge,
         r'\.\./' + n + r'/',
     ]
@@ -50,7 +50,7 @@ def patterns(name, markdown):
     return [re.compile(form, re.MULTILINE) for form in forms]
 
 
-FENCE = re.compile(r'^(`{3,}|~{3,})[^\n]*\n(.*?)^\1[ \t]*$', re.MULTILINE | re.DOTALL)
+FENCE = re.compile(r'^[ \t]*(`{3,}|~{3,})[^\n]*\n(.*?)^[ \t]*\1[ \t]*$', re.MULTILINE | re.DOTALL)
 
 
 def fenced_hits(text, name):
@@ -93,10 +93,8 @@ def check(root, foreign, isolated):
     errors = []
     for skill in own:
         names = set(foreign) - {skill}
-        rule = 'A'
         if skill in isolated:
             names |= set(own) - {skill}
-            rule = 'A/B'
         for path in skill_files(root, skill):
             for line, name, text in scan_file(path, sorted(names)):
                 kind = 'B' if name in own else 'A'

@@ -2,7 +2,7 @@
 
 ## [0.0.6] - 2026-12-02
 
-1. `Route` of a `cr-received` result names the next stage through an explicit optional `route` field (`verification`, `spec change` or `plan change`; other values raise `ValueError`, absent keeps the old behaviour) stored in the stage record: `verification` continues to `verify`; on a passed outcome `spec change` and `plan change` move `current_stage` to `specify` or `plan-craft` with status `awaiting-user` (even under `--auto`, record and evidence kept), and the run resumes there after the user's transition. Stage results are read from explicit fields, never from a next-step line.
+1. `Route` of a `cr-received` result names the next stage through an explicit optional `route` field (`verification`, `spec change` or `plan change`; other values raise `ValueError`, absent keeps the old behaviour) stored in the stage record: `verification` continues to `verify`; a passed `cr-received` record with `spec change` or `plan change`, live or reconciled by the host after an interruption, moves `current_stage` to `specify` or `plan-craft` with status `awaiting-user` (even under `--auto`, record and evidence kept); only the answer `Continue` resumes the run there, and any other answer blocks it before that stage starts. Stage results are read from explicit fields, never from a next-step line.
 2. The host binding entrypoints are `skills/cr-received/scripts/owner_adapter.py` and `skills/cr-request/scripts/owner_adapter.py`, each `installed_root` being that skill's own directory; the launcher name is dropped from the consultation text.
 
 ## [0.0.5] - 2026-11-13

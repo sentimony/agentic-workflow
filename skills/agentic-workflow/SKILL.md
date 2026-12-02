@@ -65,6 +65,7 @@ named owner.
 | `verify` | PASS, last review has only Minor findings and no decision follows | `cr-received` |
 | `verify` | PASS, last review has no findings and no decision follows | `finalize` |
 | `verify` | PASS, review resolved, re-review not needed | `finalize` |
+| `cr-request` | the full review archive was not saved (INCOMPLETE) | none: restore the full review archive first |
 | `cr-request` | reviewer unavailable | none: choose another reviewer or retry |
 | `cr-request` | findings, or a re-review leaves a finding not addressed | `cr-received` |
 | `cr-request` | clean review of a draft spec | none: awaiting approval |

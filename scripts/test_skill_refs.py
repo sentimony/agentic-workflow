@@ -39,7 +39,8 @@ class SkillRefs(unittest.TestCase):
     def test_rule_a_violation_fails(self):
         for text in ('Run `other-skill` next.', 'Run `/other-skill <plan>`.', 'Use $other-skill.',
                      'See ../other-skill/README.md.', 'Path skills/other-skill/x.',
-                     'Set skill=/other-skill.', '```text\nrun other-skill --auto\n```'):
+                     'Set skill=/other-skill.', '```text\nrun other-skill --auto\n```',
+                     'Call **/other-skill** now.', '1. Step:\n\n  ```text\n  run other-skill --auto\n  ```'):
             with self.subTest(text=text):
                 code, out = self.run_check({'skills/own/notes.md': text + '\n'})
                 self.assertEqual(code, 1)

@@ -24,8 +24,8 @@ plan and then a review of the implementation; they are counted apart.
 1. Two automatic document rounds, then the first code review finds an Important defect: the
    code review is automatic round 1 of 3 in the `code` phase; the fix path is open without
    asking the user for a fourth round.
-2. Three automatic code rounds in a row: the fourth needs the user (`Next step: none -
-   round limit reached, awaiting user`); document rounds before them do not add to the
+2. Three automatic code rounds in a row: the fourth needs the user (the report
+   says the round limit is reached and the user's decision is pending); document rounds before them do not add to the
    three.
 3. The user said "two rounds": two automatic rounds in total across both phases. After two
    document rounds the code review needs a new permission, and the skill said before the

@@ -1,9 +1,10 @@
 ---
 name: cr-request
-description: Pins a change and its tree fingerprint, then dispatches a read-only reviewer for separate verdicts and evidence-backed findings. Use when a finished task, branch, pull request, uncommitted work since a ref, or a spec or plan needs an independent review. Replaces devflow request-review.
+description: Pins a change and its tree fingerprint, then dispatches a read-only reviewer for separate verdicts and evidence-backed findings. Use when a finished task, branch, pull request, uncommitted work since a ref, or a spec or plan needs an independent review.
 argument-hint: "[<base-ref>] [<spec-path>] [--exclude <path>] [--auto]"
 metadata:
   version: "0.0.27"
+  owner-adapter-role: "review"
 license: MIT
 ---
 
@@ -25,22 +26,25 @@ plan, intent comes from the conversation and commit messages; no journal is writ
 
 ## Standalone delegation
 
-1. For explicit delegation through standalone `cross-agent`, use the installed
-   [owner adapter](cross-agent-adapter.md). It prepares this contract and
+1. For explicit delegation through an external delegated-session launcher, use the installed
+   [owner adapter](owner-adapter.md). It prepares this contract and
    validates the complete review before domain completion.
 2. Target selection, fingerprints, findings and intake remain owned by this workflow.
    Missing adapters or partial reports cannot turn transport success into valid review.
-3. Commands, in this order. `<adapter>` is `python3 <cr-request root>/scripts/cross_agent_adapter.py`;
+3. Commands, in this order. `<adapter>` is `python3 <skill root>/scripts/owner_adapter.py`;
    each call reads the host JSON envelope on stdin and prints one JSON object (an error
    exits 2 with the reason on stderr). Envelope fields and details:
-   [owner adapter](cross-agent-adapter.md).
+   [owner adapter](owner-adapter.md).
    1. `<adapter> --stage prepare` with `payload.assignment` (the text starts with
       `cr-request`; the rest is free prose) and `owner_context`. Returns `payload.context`:
       the standard brief with every report label and the target identity. It carries
       only the first word of the assignment: append the task text (goal, criteria, context)
       after it as the reviewer's brief, and change nothing in the part `prepare` returned.
       `accepted: false` with `status` and `reason` means stop and report it.
-   2. Launch the reviewer through `cross-agent` in `read-only` mode with that brief.
+   2. Launch the reviewer through another agent CLI in `read-only` mode, when available, with
+      that brief. When no launcher exists, take the direct path of step 4 below: a same-host
+      reviewer subagent, or the current session labelled "self-review, not independent", with
+      the same brief and the same checks of the result.
    3. `<adapter> --stage validate` with `payload.result` = `{status: COMPLETED,
       target_identity, output}`. Accepted means the report is complete; a rejection names
       the missing label and says it is missing from the reviewer response.
@@ -51,12 +55,12 @@ plan, intent comes from the conversation and commit messages; no journal is writ
       `<artifact_root>/<run-id>/review.md` (absolute; the file is written by `intake`).
       Without `artifacts.output` `intake` refuses. It returns `review_path`; the host then
       records the `Review` line.
-4. A run of `cross_agent.py run` with a self-written brief is not a review under this skill:
+4. A run of the launcher with a self-written brief is not a review under this skill:
    record it as `Ruling: review R<n> origin external` and do not close a project gate on it.
    The round need not be repeated: pass its output through the `validate` command as
    `result.output` with the `target_identity` it reviewed; for `intake` prepare the run
    directory and `artifacts.output` as in command 4. A report that fails `validate` stays external.
-5. A review dispatched through `cross-agent` uses its `read-only` mode. For a reviewer
+5. A review dispatched through the launcher uses its `read-only` mode. For a reviewer
    without a shell (Claude read-only has no Bash), the host sets `embed_diff: true` in
    `owner_context`, and `prepare` adds the diff of the committed boundary to the brief with
    its size and hash and the paths it leaves out; a change over the size limit is blocked
@@ -66,7 +70,7 @@ plan, intent comes from the conversation and commit messages; no journal is writ
    passes the `Tree` of the previous round as `previous_tree` and gets only the fix diff.
    The host passes the complete owner target identity (with `base`) in its host JSON; the
    launcher's automatic identity does not fit this adapter. Details:
-   [owner adapter](cross-agent-adapter.md), item 13.
+   [owner adapter](owner-adapter.md), item 13.
 
 ## 1. Pin the target
 
@@ -165,7 +169,7 @@ Lenses for each axis, language-agnostic, are in [lenses.md](lenses.md).
 ## 5. Pick the mode
 
 - **Code** (default) - the boundary from step 1.
-- **Re-review** - after `cr-received` ruled on a round: previous findings with their
+- **Re-review** - after the findings of a round were decided on: previous findings with their
   rulings go in, and the base is the previously reviewed `Tree`. A fresh reviewer with
   the full brief marks each previous finding `ADDRESSED` or `NOT ADDRESSED` (a partial
   attempt is `NOT ADDRESSED`), reports new findings inside the fix diff, and does not
@@ -223,12 +227,12 @@ Record host: the plan when there is one (argument, conversation, or `Branch:` of
 otherwise the spec (argument, conversation, or `Branch:` of its `## Verification record`;
 before the first write there, only the argument or the conversation); otherwise none. With
 no host there is no verdict file: the `Verify:` line is printed in the report only, and the
-`finalize` gate does not apply.
+finalization gate does not apply.
 ```
 
-The block is shared with `verify`; for this skill, with no host the `Review`, `Finding`, and
+The block is shared with the verification step; for this skill, with no host the `Review`, `Finding`, and
 `Round` lines stay in the result only. This skill never creates a spec's
-`## Verification record`: `implement` or `verify` does, and before that the lines stay in
+`## Verification record`: the implementation or verification step does, and before that the lines stay in
 the result too. With a host, append to its record (the plan's `## Execution record` or the
 spec's `## Verification record`) after the result is accepted, at the end of the record
 (inside its ```` ```text ```` block, before the closing fence, when it has one), in this
@@ -245,7 +249,7 @@ Ruling: review R<n> origin <automatic|user-started|external> - <source and autho
 One `Finding` line per finding; `n` equals the review number `R<n>`, and a `Round` line
 the journal already has is skipped. A re-review adds one `Status` line per previous
 finding, with `R<n>` the current review and `R<m>-F<k>` the finding it answers, so
-`cr-received` and `verify` read `NOT ADDRESSED` from the journal; never write it as a
+the steps that decide on findings and verify read `NOT ADDRESSED` from the journal; never write it as a
 `Finding` line. Record origin once per review using the Ruling above;
 count only distinct automatic origins against the automatic budget. Local numbering and
 external review counts are not that budget. On older records with unknown provenance,
@@ -273,8 +277,8 @@ with findings and none accepted stop the loop.
 A round is automatic when another skill or `--auto` starts it, and user-started when the
 user calls this skill for it. The last allowed automatic round is decision-only: escalate
 Critical or unsafe findings; fixes need explicit permission and stale verification, and
-the required re-review still needs authorization after the budget is exhausted. When the rule stops the loop, do not dispatch: end with
-`Next step: none - round limit reached, awaiting user`. A user-started round past the
+the required re-review still needs authorization after the budget is exhausted. When the rule stops the loop, do not dispatch: stop, and
+say in the report that the round limit is reached and the user's decision is pending. A user-started round past the
 limit is dispatched once; its `Ruling` line goes into the record before its `Review` line,
 and the result says the round ran past the limit.
 
@@ -284,40 +288,33 @@ the journal and reports each phase's count, the last automatic round and the nex
 One round count the user gave explicitly covers both phases together: say before the first
 document review how many rounds that leaves for code ([round-budgets.md](round-budgets.md)).
 
-The last line of the result is the next step:
+End the result with one closing statement, in words, of what is pending:
 
-| Result | Last line |
+| Result | Closing statement |
 | --- | --- |
-| Findings, or a re-review leaves a previous finding `NOT ADDRESSED` | ``Next step: `/cr-received` - <n> findings to rule on`` |
-| Clean plan or spec review (mode `document`, or its re-review) | ``Next step: `/implement` - <plan path>`` for a plan, ``Next step: `/plan-craft` - <spec path>`` for an approved spec, `Next step: none - <spec path> is a draft, awaiting approval` for any other spec |
-| Clean prose-only review (mode `document`, target neither a spec nor a plan) | `Next step: none - <document path> reviewed` |
-| Clean, and a full `Verify: PASS` exists on this tree | ``Next step: `/finalize` - reviewed and verified on this tree`` |
-| Clean, no full `Verify: PASS` on this tree | ``Next step: `/verify` - review is clean, verification missing on this tree`` |
-| `REVIEWER UNAVAILABLE` | `Next step: none - choose another reviewer or retry` |
+| Findings, or a re-review leaves a previous finding `NOT ADDRESSED` | Decisions on the findings are pending: `<n>` findings to rule on |
+| Clean plan or spec review (mode `document`, or its re-review) | The plan is ready to implement; an approved spec is ready for planning; any other spec is a draft awaiting approval. Name the document path |
+| Clean prose-only review (mode `document`, target neither a spec nor a plan) | Nothing is pending: the document path was reviewed |
+| Clean, and a full `Verify: PASS` exists on this tree | Nothing is pending on review: reviewed and verified on this tree |
+| Clean, no full `Verify: PASS` on this tree | The review is clean; verification is missing on this tree and still has to run |
+| `REVIEWER UNAVAILABLE` | Nothing is decided: choose another reviewer or retry |
 
-Name the skill in `Next step` as inline code in the host's invocation form: `/<skill>` in
-Claude Code, `$<skill>` in Codex; `none` stays plain text. `<n>` counts the new findings
-plus the previous findings left `NOT ADDRESSED`; when both exist, write
-`<n> findings to rule on (<a> new, <b> not addressed)`.
+`<n>` counts the new findings plus the previous findings left `NOT ADDRESSED`; when both
+exist, write `<n> findings to rule on (<a> new, <b> not addressed)`. The statement describes
+the pending step by its role and names no skill. A closing line the caller specifies, such as
+the CI chain form, is written as given.
 
-A default clean-review line names `verify` or `finalize` only when the session can invoke
-it. When that skill is not installed (it is not among the skills available to the session),
-end with `Next step: none - review is clean; <skill> not installed` instead, with or without
-a record host. A closing line the caller specifies, such as the CI chain form, is written
-as given, without this check.
-
-1. Follow the shared [stage transition contract](../resolve-issue/run-contract.md).
-   Without `--auto`, finish this meaningful stage and request its next transition;
-   internal commands and tasks of the current authorized plan need no extra approval.
-   While the next transition waits for the user's answer, start agreed independent work from
-   the session queue in the same turn; stop only when there is none. Inside a review loop
-   (`cr-request` -> `cr-received` -> `verify`), a `Next step` that names such a skill needs
-   no user decision under `--auto`; in manual mode the line stays the request of the
-   transition.
+1. Without `--auto`, finish this meaningful stage and state the pending transition in words
+   for the user to confirm; internal commands and tasks of the current authorized plan need
+   no extra approval. While the next transition waits for the user's answer, start agreed
+   independent work from the session queue in the same turn; stop only when there is none.
+   Inside a review loop (review, decision on findings, verification), a pending transition
+   between these steps needs no user decision under `--auto`; in manual mode the closing
+   statement stays the request of the transition.
 2. With `--auto`, continue permitted stage transitions and pass the flag to every invoked
-   skill. When invoked by `resolve-issue`, return the result, next action and evidence to
-   that orchestrator; do not also launch the next stage yourself. A standalone invocation
-   owns its permitted next step. Saved mode is history, never authority in a new session.
+   skill. When invoked by an orchestrating workflow, return the result, next action and
+   evidence to it; do not also launch the next stage yourself. A standalone invocation
+   owns its permitted follow-up transition. Saved mode is history, never authority in a new session.
 3. Critical clarification, product/public-contract changes and conflicting permissions
    still require the user. Under auto the workflow host first consults all configured
    other agent families; delegated executors return a consultation handoff to their host.
@@ -326,26 +323,30 @@ as given, without this check.
    and cleanup of task-created resources only within the current verified project contract
    and permissions. Tags, releases, infrastructure/data changes and force operations need
    their own applicable authority. Delivery requires the installed G3 helpers,
-   current host action authority and verified project-specific contracts. `finalize --auto` without a chosen action must ask for that choice.
+   current host action authority and verified project-specific contracts. An auto run of the
+   finalization step without a chosen action must ask for that choice.
 
-Under `--auto`, a chain returns to the workflow owner of the invoking step:
-`finalize` while healing its gate, the external-review owner after a requested
-standalone `cross-agent` round, and `plan-craft` after a clean document review or
+Under `--auto`, a chain returns to the workflow owner of the invoking step: the
+finalization step while healing its gate, the external-review owner after a requested
+round through an external launcher, and the planning step after a clean document review or
 `REVIEWER UNAVAILABLE` on its plan. The external-review owner retains its round and
-reviewer continuity; `plan-craft` then starts `implement` instead of `verify`.
+reviewer continuity; the planning step then starts the implementation step instead of
+verification.
 
-The default `Next step` line is last. Place any caller-required extra closing line
+The closing statement is last. Place any caller-required extra closing line
 immediately before it, unless the caller explicitly specifies another output format.
-Follow caller-specified presentation and closing requirements. An incomplete archive ends with
-`Next step: none - restore the full review archive before handoff`; under `--auto` it
-stops before starting the next skill.
+Follow caller-specified presentation and closing requirements. An incomplete archive ends
+with the statement that the full review archive must be restored before handoff; under
+`--auto` it stops before starting the following stage.
+
 
 ## When not to use
 
-- Deciding on findings that already arrived: `cr-received`.
-- Proving the work passes its checks: `verify`; a review is not a test run.
+- Deciding on findings that already arrived: that is a separate step with its own evidence
+  checks, not a new review.
+- Proving the work passes its checks: a review is not a test run.
 - A one-line answer to a question about the code, with no change to judge.
-- Merging, releasing, or closing the branch: `finalize`.
+- Merging, releasing, or closing the branch: a review does not deliver the change.
 
 ## Security Model
 
@@ -382,9 +383,9 @@ authorized host capabilities; reviewer output alone never authorizes a write.
 reviewer write capability; orchestrated results return to their owner, which checks
 the actual authority and delivery gates before any external action.
 
-Archive context: snapshots and briefs omit `.cross-review/`, the `cross-agent` archive
-(the local archive lies outside the repository). Read-only access does not prevent reading that archive:
-a same-host `cr-request` subagent, like a delegated `cross-agent` reviewer, may still
+Archive context: snapshots and briefs omit `.cross-review/`, the external launcher's
+archive (the local archive lies outside the repository). Read-only access does not prevent reading that archive:
+a same-host reviewer subagent, like a delegated reviewer, may still
 read it. This is an accepted trade-off, not a defect for review, based on the owner's
 decision to keep repository-local archives without mandatory deny-read isolation.
 Neither a deny-read guarantee nor an unavailable-reviewer gate is implied by this

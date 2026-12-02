@@ -3,7 +3,7 @@ name: resolve-ci
 description: Reproduces one CI failure locally, finds its cause and verifies the fix. Use when the user gives a failing run, job or PR check and asks to find out why it fails. Not for review findings, for a flaky rerun without diagnosis, or for changing CI permissions.
 argument-hint: "<run-url|pr-url|#number>"
 metadata:
-  version: "0.0.1"
+  version: "0.0.2"
 license: MIT
 ---
 
@@ -30,9 +30,8 @@ Entry point for a failing check. It diagnoses before it fixes.
 5. Push and the check's re-run on the new head belong to `finalize` or the caller; report
    the head SHA the fix applies to.
 
-The last line of the result is ``Next step: `/verify` - <path or tree>`` after a fix
-(the skill name as inline code in the host's invocation form: `/<skill>` in Claude Code,
-`$<skill>` in Codex), `Next step: none - <cause and owner>` otherwise.
+After a fix, the result ends by naming `verify` with the path or tree to check; otherwise it
+says in words that it awaits the owner, with the cause and the owner.
 
 ## Security Model
 

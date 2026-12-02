@@ -9,13 +9,14 @@ its record lines there: a fingerprint that included it would go stale with every
 There are three recipes in this file:
 
 - `## Committed tree` - `HEAD^{tree}` without the host. Uncommitted paths are outside it.
-  `verify`, `finalize`, and `cr-received` use it.
+  The verification step, the merge step, and the step that decides on review findings
+  use it.
 - `## Working tree` - committed, staged, unstaged, and untracked files as they are now,
-  without ignored ones and without the host. `cr-request` uses it for an uncommitted
-  target, and `verify` uses it only while the work under verification is uncommitted
-  itself (its `Verify` line then ends with `working`).
+  without ignored ones and without the host. The review request uses it for an uncommitted
+  target, and the verification step uses it only while the work under verification is
+  uncommitted itself (its `Verify` line then ends with `working`).
 - `## Scoped tree` - `HEAD` plus the named paths from the working tree, for a task
-  subagent on a shared tree. `verify` uses it only for that case.
+  subagent on a shared tree. The verification step uses it only for that case.
 
 All recipes are fail-closed. Run each block from the repository root as one script
 (`sh`, `bash`, or `zsh`), with `<host-path>` replaced by the host's path relative to the
@@ -23,8 +24,8 @@ root; drop that line when there is no host or the host lives outside the reposit
 Every step is joined with `&&`, so the first failing step stops the chain; the tree ID
 is printed only by the last step, after all others succeeded; the `trap` removes the
 temporary index on success and on failure. A run that exits non-zero or prints no ID has
-no fingerprint: `verify` returns `BLOCKED (fingerprint failed: <step>)`, naming the step
-from the error output, and the `finalize` gate fails. Never fall back to a partial
+no fingerprint: the verification step returns `BLOCKED (fingerprint failed: <step>)`, naming
+the step from the error output, and the merge gate fails. Never fall back to a partial
 result or to a plain `git write-tree` on the real index. The chain is used instead of
 `set -e`, which is ignored when the call is wrapped in `||` or `&&`.
 

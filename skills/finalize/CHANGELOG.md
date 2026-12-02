@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.18] - 2026-12-02
+
+1. The `Next step` lines are gone: a failed gate, an unfinished merge or rebase, a `working` verdict and a missing review end by saying in words what is needed. The report section is a list of conditions in the original order of precedence (post-merge evidence pending first) with no mapping to the next skill; the `agentic-workflow` transition table chooses the next stage. The recording of session learnings is described by role ("a skill that records the session's lasting learnings, when one is installed"), not by name.
+2. The description no longer ends by naming the devflow counterpart of the skill.
+3. Tree fingerprint reference describes its users by role.
+
 ## [0.0.17] - 2026-11-16
 
 1. Description names the renamed `sentimony/skills` skill `finalize` (was `branch-finish`).

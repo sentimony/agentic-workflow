@@ -134,7 +134,8 @@ carries the date and the owner's words; a row without an author is `author unkno
 `host` decision is not an owner decision, and a finding the host rejected may be raised
 again as a finding; never describe it as a compromise the owner accepted.
 
-By default, end the result with ``Next step: `/<skill>` - <reason>``. Place any
+By default, end the result with one line saying what is pending, in words (for example,
+`<n>` findings await a decision), naming no skill. Place any
 caller-required extra closing line immediately before it, unless the caller explicitly
 specifies another output format. Follow caller-specified presentation and closing
 requirements.

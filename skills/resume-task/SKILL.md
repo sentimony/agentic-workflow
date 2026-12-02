@@ -3,7 +3,7 @@ name: resume-task
 description: Restores an interrupted agentflow task from its journal and the current tree, then names the actual stage to continue. Use when work stopped midway across stages and the user asks to continue it, by plan path, spec path or branch. Not for continuing plan execution that `implement` already owns, or for restoring permissions from a saved run.
 argument-hint: "<plan-path|spec-path|branch> [--auto]"
 metadata:
-  version: "0.0.1"
+  version: "0.0.2"
 license: MIT
 ---
 
@@ -29,9 +29,8 @@ with `implement`; this skill finds out where the cycle actually stands.
 5. Report the state found (stage, head, stale lines, open questions), then start the chosen
    stage, or ask for the transition without `--auto`.
 
-The last line of the result is ``Next step: `/<skill>` - <what>`` (the skill name as inline
-code in the host's invocation form: `/<skill>` in Claude Code, `$<skill>` in Codex), or
-`Next step: none - <owner or reason>`.
+The result ends by naming the stage to run next and why, or, when nothing can run, says in
+words that it awaits the owner, with the owner or reason.
 
 ## Security Model
 

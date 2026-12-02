@@ -3,6 +3,16 @@
 The historical entries below were reconstructed from annotated release tags and
 Git commit subjects. Skill changelogs retain the detailed skill history.
 
+## [0.0.36] - 2026-12-02
+
+1. agentic-workflow 0.0.1: new index skill with the order of the stages, a transition table for each result, and the skill each `cr-received` `Route` type leads to. It replaces the `Next step` lines.
+2. cr-request 0.0.27, cr-received 0.0.21, finalize 0.0.18, implement 0.0.19, plan-craft 0.0.20, specify 0.0.18, verify 0.0.18, resolve-issue 0.0.6, resolve-pr 0.0.2, resolve-ci 0.0.2, resume-task 0.0.2: no skill prints a `Next step` line any more; a stop or a hand-over is stated in words, and specify no longer writes the `Next step` prompt into the spec.
+3. The skills of this plugin name no skill of another plugin (`sentimony/skills`, `sentimony/cross-agent`), and cr-request and cr-received name no other skill at all; roles are described instead ("another agent CLI, when available", "a skill that records the session's lasting learnings, when one is installed").
+4. cr-request 0.0.27, cr-received 0.0.21, finalize 0.0.18, implement 0.0.19, plan-craft 0.0.20, specify 0.0.18, verify 0.0.18: the description no longer ends by naming the devflow counterpart.
+5. Binding migration: the old entrypoint `skills/cr-request/scripts/cross_agent_adapter.py` is gone; the new entrypoints are `skills/cr-request/scripts/owner_adapter.py` (role `review`) and `skills/cr-received/scripts/owner_adapter.py` (role `execution`). The two copies are identical and each reads its role from `metadata.owner-adapter-role`. A host updates `installed_root` (the skill directory) and `entrypoint` of each binding; the owner id `sentimony.agentic-workflow` and protocol v1 are unchanged. The paired-test variable `CROSS_AGENT_TEST_SOURCE` is replaced by `LAUNCHER_TEST_ENTRY` (path to the launcher script file).
+6. cr-received 0.0.21: `Route` values are now `verification`, `spec change` and `plan change`; the adapter rejects the old values. resolve-issue 0.0.6 maps them to the next stage.
+7. CI: the new step `Check skill references` (`scripts/check_skill_refs.py`) fails on a forbidden skill name; `test_no_next_step.py` replaces `test_next_step_contract.py`, and `test_adapter_copies.py` checks that the two adapter copies stay identical.
+
 ## [0.0.35] - 2026-12-01
 
 1. cr-request 0.0.26: a clean review names `verify` or `finalize` in `Next step` only when that skill is installed; otherwise the line is `Next step: none - review is clean; <skill> not installed`. A closing line the caller specifies is unchanged.

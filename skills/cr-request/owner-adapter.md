@@ -1,16 +1,19 @@
-# Standalone cross-agent owner adapter
+# Owner adapter for an external delegated-session launcher
 
-1. This local pair uses standalone protocol 1, stable owner
+1. This owner adapter serves an external delegated-session launcher, protocol 1, stable owner
    `sentimony.agentic-workflow`, adapter `review`, contract 1. No native installation,
    released compatibility pair or G1 evidence is implied.
-2. The trusted host allowlists the installed `cr-request` root, absolute
-   `scripts/cross_agent_adapter.py` entrypoint and Python interpreter. Its binding
+2. The trusted host allowlists the installed skill root, absolute
+   `scripts/owner_adapter.py` entrypoint and Python interpreter. Its binding
    requires `prepare`, `validate`, `intake`. Invocation is `--stage <stage>` with JSON
    stdin; responses contain matching schema/protocol/owner/adapter/contract/stage
    metadata and a `payload` object.
-3. Classify `cr-request` as a skill with role `review`, profile `read-only`, and
-   `cr-received` as a skill with role `execution`. Ordinary consultations use the
-   generic launcher without this review binding. The adapter never launches agents.
+3. The role comes from the skill's own frontmatter field `metadata.owner-adapter-role`:
+   this skill carries `review` (profile `read-only`); the copy of the same entrypoint
+   installed with the skill that decides on review findings carries `execution`. Both
+   copies are byte-identical; each reads its own skill name and role from its own
+   `SKILL.md`. Ordinary consultations use the generic launcher without this review
+   binding. The adapter never launches agents.
 4. Supply current `target_identity`: schema 1, repository, head, tree, boundary,
    optional full base commit, record host and document path/hash. The owner recomputes
    the committed tree with a temporary index, excluding the record host, and rejects
@@ -52,12 +55,11 @@
     and callbacks are rejected. The adapter performs local Git fingerprint reads and
     bounded artifact writes, without provider/auth/network/release/production calls.
 11. Pair tests use core commit `0d48d8bd5f3c4f3c4d54f579e76b164e78b27fd8` via an explicit
-    `CROSS_AGENT_TEST_SOURCE`. Unconfigured CI reports that paired case as skipped;
+    `LAUNCHER_TEST_ENTRY` (path to the launcher script file). Unconfigured CI reports that
+    paired case as skipped;
     fake fixtures do not prove native containment or installation support.
 12. Domain helper provenance is embedded checkpoint
-    `a37b6e47a8ba388b28870cac80d90f4d8e3fb113`, under
-    `plugins/aw/skills/cross-agent/scripts/`. The older cross-cr donor path in the brief
-    was incorrect. Legacy cross-cr is retired only in this later integration candidate,
+    `a37b6e47a8ba388b28870cac80d90f4d8e3fb113` of the launcher core's helper scripts.
 13. Embedded review diff. `owner_context` may also carry `embed_diff` (boolean, default
     `false`), `exclude` (repository-relative untracked paths, repeated by the host at
     `prepare`, `validate` and `intake`) and `previous_tree` (full tree ID of the previous
@@ -88,7 +90,7 @@
     the dirty-tree check does not apply. A review document cannot be combined with `working`.
     The core treats the identity as opaque: the paired test accepts `working-tree`.
 15. Brief metrics. Every accepted `prepare` payload carries the optional object
-    `brief_metrics` (the core accepts it from cross-agent 0.0.12): `brief_bytes` (equal to
+    `brief_metrics` (the core accepts it from launcher core 0.0.12): `brief_bytes` (equal to
     `standard_sections_bytes` + `host_body_bytes` + `embedded_diff_bytes`),
     `embedded_files`, `not_embedded` (`count`, `reasons`) and `excluded`. `--metrics` is
     still accepted and does nothing. Tokens and cost are known only to the transport.
@@ -103,7 +105,7 @@
     shell-split, so apostrophes, quotes and a trailing backslash are fine. A missing-label
     rejection from `validate` names the reviewer response as the place the label is missing:
     `prepare` already puts every required label in the brief. A report from a direct
-    `cross_agent.py run` can be passed to `validate` and `intake` as `result.output` with the
+    launcher run can be passed to `validate` and `intake` as `result.output` with the
     identity it reviewed. `intake` also needs `owner_context.artifact_root` (absolute), an
     existing run directory `<artifact_root>/<run-id>/` with `identity.json` equal to the
     `target_identity`, and `result.artifacts.output` = `<artifact_root>/<run-id>/review.md`;

@@ -3,7 +3,7 @@ name: resolve-pr
 description: Takes over an existing pull request and drives it through review findings, failing checks and verification toward merge readiness. Use when the user asks to pick up, fix up or finish a PR that already has an implementation. Not for starting from an issue, a plan without a PR, or merging without the project's gates.
 argument-hint: "<pr-url|#number> [--auto]"
 metadata:
-  version: "0.0.1"
+  version: "0.0.2"
 license: MIT
 ---
 
@@ -35,10 +35,8 @@ PR state and routes to the existing skills, which return their results here.
    authority; the Round rule, quality gates and explicit prohibitions stay in force, and
    a product ambiguity goes through `specify` and the user.
 
-The last line of the result is ``Next step: `/<skill>` - <what>`` for the next routed stage
-(the skill name as inline code in the host's invocation form: `/<skill>` in Claude Code,
-`$<skill>` in Codex), or `Next step: none - <owner or reason>` when a user decision is
-needed.
+The result ends by naming the next routed stage and why; when a user decision is
+needed, it says in words that it awaits that decision, with the owner or reason.
 
 ## Security Model
 

@@ -1,9 +1,9 @@
 ---
 name: verify
-description: Proves every promise behind a completion claim with fresh checks on the committed tree and gives one verdict, without editing code. Use when anyone is about to say work is done, fixed, ready, or mergeable, and before a merge, pull request, or handoff report, including work with no plan. Not for fixing failures (implement) or reviewing (cr-request). Replaces devflow verify-gate.
+description: Proves every promise behind a completion claim with fresh checks on the committed tree and gives one verdict, without editing code. Use when anyone is about to say work is done, fixed, ready, or mergeable, and before a merge, pull request, or handoff report, including work with no plan. Not for fixing failures (implement) or reviewing (cr-request).
 argument-hint: "[<plan-or-spec-path>] [--auto]"
 metadata:
-  version: "0.0.17"
+  version: "0.0.18"
 license: MIT
 ---
 
@@ -14,10 +14,10 @@ that could prove it wrong on the committed tree, and gives one verdict tied to t
 tree. It changes nothing; the verdict is evidence for the next skill, not a permission.
 
 ```text
-pin tree -> claims -> blockers -> fresh checks -> equivalence -> bar check -> re-pin -> verdict -> record -> next step
+pin tree -> claims -> blockers -> fresh checks -> equivalence -> bar check -> re-pin -> verdict -> record -> report
 ```
 
-The optional argument is the plan or spec path; `--auto` is described in step 10. The
+The optional argument is the plan or spec path; `--auto` is described under "Review state and stage transitions". The
 record host takes the `Verify` line:
 
 ```text
@@ -237,14 +237,14 @@ After the answer, append `Ruling: weakening <path:line> approved - <user's words
 and derive the verdict again from it. When the user rejects the weakening, the change goes
 to `implement`, which changes the tree.
 
-When the rule stops the loop, the verdict stays `FAIL` and the next step goes to the
+When the rule stops the loop, the verdict stays `FAIL` and the decision goes to the
 user. After `cr-received`, compare the fingerprint yourself with the tree of the last
 `Verify` line; its `Previous verification` field is a signal, not proof:
 
 - tree changed (or `stale`): run the `Checks to rerun` it names first, as the checks of
   the finding claims, then the whole matrix once on the new tree;
 - tree unchanged: the earlier rows stand, but redo step 3 against the new `Received`
-  lines and derive the verdict and the next step again. The same holds after a `Ruling`
+  lines and derive the verdict and the open gate again. The same holds after a `Ruling`
   on a weakening: no matrix is repeated.
 
 ## 9. Without a plan
@@ -254,42 +254,34 @@ lines go into its `## Verification record`. With no host, the claims come from t
 caller's words and the diff (step 6 base rules), no file is created, and the `Verify:`
 line is printed in the report only. Do not invent spec criteria the caller never stated.
 
-## 10. Next step
+## Review state and stage transitions
 
-The result ends with exactly one line ``Next step: `/<skill>` - <one-line reason>``
-(`$<skill>` in Codex; the names in the table are bare, `none` stays plain text):
+The result states the verdict and, in words, the gate that is still open (a code review
+missing, a re-review needed, an open review finding to decide, a failing claim to fix, an
+`Outward` task awaiting confirmation, or the user's decision), and it says that the user
+decides when the Round rule stops the loop, naming the cause. `INCOMPLETE` and `BLOCKED`
+name the owner and the next action. The order of the stages is described by the
+`agentic-workflow` skill.
 
 Only `Review` lines whose mode is `code`, or `re-review` after a code review, count as a
-review of the implementation in this table. A `Review` line with `mode document` (a spec
+review of the implementation. A `Review` line with `mode document` (a spec
 or plan review) and the `Finding` and `Received` lines of that round count as no
-implementation review yet: when the record has no code review after `Base`, the `PASS`
-row is the first one, whatever document reviews it holds. Step 3 still reads every round,
+implementation review yet: when the record has no code review after `Base`, a `PASS` still
+needs a code review, whatever document reviews it holds. Step 3 still reads every round,
 document ones included, for open blockers. With no record host, a code review finished in
 this conversation counts when its `review.md` or the `cr-received` return block names a
 tree equal to the current fingerprint: its `Review`, `Finding`, and `Received` lines are
 read from that file like record lines, so a clean review of this tree is not asked
 for again. Only a saved `review.md` read from its archive path counts; a review known only from
-the conversation is a claim and leaves the `cr-request` row.
+the conversation is a claim and the code review is still missing.
 
 The code-review boundary is the last re-approval marker, else `Base`, else a spec
-record's start ([record-gate.md](record-gate.md)): with no code review after it, the
-`PASS` row is the first one, `cr-request`.
-
-| Condition | Next step |
-| --- | --- |
-| `PASS`, no code review line in the record after `Base` | `cr-request` (code mode) |
-| `PASS`, review closed (either `finalize` row below applies), a plan task with `Outward` not done | `implement - Task <n> (outward, needs confirmation)` |
-| `PASS`, the last `Review` line has no `Finding` lines and no `Received` line follows it | `finalize` |
-| `PASS`, the last `Review` line has `Finding` lines (all `Minor`) and no `Received` line follows it | `cr-received` |
-| `PASS`, the last `Received` line says `Re-review: needed` and no `Review` follows it | `cr-request` (re-review mode) |
-| `PASS`, review resolved, `Re-review: not needed` | `finalize` |
-| `FAIL` | `implement` (or `cr-received` when a claim tagged `R<n>-F<k>` fails), within the Round rule |
-| `INCOMPLETE` or `BLOCKED` | `none - <owner and next action>` |
+record's start ([record-gate.md](record-gate.md)): with no code review after it, a `PASS`
+still needs a code review.
 
 A fix after a review changes the tree, so the order of the record's code `Review` and
-`Received` lines picks the `PASS` row; the tree SHA a `Review` line records does not.
-When the Round rule stops the loop, the line is `Next step: none - <cause> needs the
-user`.
+`Received` lines tells whether a `PASS` is reviewed; the tree SHA a `Review` line records
+does not.
 
 1. Follow the shared [stage transition contract](../resolve-issue/run-contract.md).
    Without `--auto`, finish this meaningful stage and request its next transition;
@@ -297,7 +289,7 @@ user`.
 2. With `--auto`, continue permitted stage transitions and pass the flag to every invoked
    skill. When invoked by `resolve-issue`, return the result, next action and evidence to
    that orchestrator; do not also launch the next stage yourself. A standalone invocation
-   owns its permitted next step. Saved mode is history, never authority in a new session.
+   owns its permitted next stage. Saved mode is history, never authority in a new session.
 3. Critical clarification, product/public-contract changes and conflicting permissions
    still require the user. Under auto the workflow host first consults all configured
    other agent families; delegated executors return a consultation handoff to their host.
@@ -316,7 +308,7 @@ An orchestrator-supplied finalize action does not prompt again; its gates still 
 
 Under `--auto`, a chain returns to the workflow owner of the invoking step:
 `finalize` while healing its gate, the external-review owner after a requested
-standalone `cross-agent` round, and `plan-craft` after a clean document review or
+standalone review by another agent CLI, when available, and `plan-craft` after a clean document review or
 `REVIEWER UNAVAILABLE` on its plan. The external-review owner retains its round and
 reviewer continuity; `plan-craft` then starts `implement` instead of `verify`.
 
@@ -346,8 +338,8 @@ recipes, a local clean clone of `HEAD` in a temporary directory, and the project
 test, build, and check commands. It runs the read-only `context_digest.py` and `record_gate.py`. It writes only the `Verify`, `Round`, and
 `Ruling: round ...` lines in the record host (creating the spec's
 `## Verification record` when needed), and no file at all without a host. It does not
-stage, commit, push, or merge; under `--auto` it starts only the local skills of step
-10. It makes no network calls of its own;
+stage, commit, push, or merge; under `--auto` it starts only the local skills of the
+stage transitions above. It makes no network calls of its own;
 project checks that need the network run only as the project defines them, and a missing
 network gives `not verified`.
 

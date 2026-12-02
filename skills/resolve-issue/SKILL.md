@@ -3,7 +3,7 @@ name: resolve-issue
 description: Takes one GitHub issue through the agentflow workflow - intake, clarification, planning, implementation, review, handoff, and resumable orchestration. Use when the user asks to resolve an issue, with manual stage approvals or a single --auto invocation. Delivery uses the installed owner's G3 helpers through explicit project callbacks and proofs; unknown delivery contracts block their actions. Not for a standalone spec, executing a plan without issue orchestration, or bypassing project permissions.
 argument-hint: "<issue-url|#number> [--auto]"
 metadata:
-  version: "0.0.5"
+  version: "0.0.6"
 license: MIT
 ---
 
@@ -55,6 +55,17 @@ Read [the run and transition contract](run-contract.md) before execution.
 3. Orchestrated skills return result, next action and evidence to this owner instead
    of recursively starting the next skill. Standalone skills use the same transition
    rule themselves. A resumed session needs fresh explicit invocation authority.
+   The `Route` field of a `cr-received` result names the next stage. The stage outcome carries
+   it in an explicit optional `route` field (`verification`, `spec change` or `plan change`;
+   any other value is rejected, absent means `verification`), and `scripts/workflow.py` stores
+   it in the stage record. `verification` continues to `verify`. A passed `cr-received` record
+   with `spec change` or `plan change`, live or reconciled by the host after an interruption,
+   moves `current_stage` to `specify` or `plan-craft` and sets `awaiting-user` with the route
+   in its question even under `--auto`, keeping the record and evidence. Only the answer
+   `Continue` (`answer_question`) resumes the run at that stage, since the approved spec or plan
+   changes; any other answer blocks the run before that stage starts.
+   Read the stage result from its explicit fields (`status`, `evidence`), never from a
+   next-step line of another skill.
 4. Use `scripts/workflow.py` for validation and durable local state. The trusted host
    provides verified snapshots and stage callbacks; the helper launches no service or
    arbitrary command. Persist before each stage and after its result via `checkpoint`.
@@ -85,8 +96,11 @@ Read [the run and transition contract](run-contract.md) before execution.
    For delegated `cr-received`, the host creates one unique `intake_binding_id` for
    that execution and supplies the installed owner's `artifact_root`; its receipt
    records the distinct post-fix identity. Child output cannot supply this binding ID.
-4. Keep active consultant/provider sessions in standalone cross-agent's registry.
-   Resolve's workflow state does not replace that registry or invent provider IDs.
+   The host binding's entrypoint is `skills/cr-received/scripts/owner_adapter.py` for a
+   delegated `cr-received` and `skills/cr-request/scripts/owner_adapter.py` for a delegated
+   `cr-request`; each `installed_root` is that skill's own directory.
+4. Keep active consultant/provider sessions in the registry of the delegated-session
+   launcher, when the host has one. Resolve's workflow state does not replace that registry or invent provider IDs.
 
 ## Security Model
 

@@ -1,9 +1,10 @@
 ---
 name: cr-received
-description: Verifies each review finding against the current tree, decides accept, reject, partial, defer, or escalate with evidence, fixes only what holds up, then routes back to verify. Use when code review, PR comments, CI or static-analysis output, or reviewer suggestions need a decision before any fix. Replaces devflow received-review.
+description: Verifies each review finding against the current tree, decides accept, reject, partial, defer, or escalate with evidence, fixes only what holds up, then reports where the work goes next. Use when code review, PR comments, CI or static-analysis output, or reviewer suggestions need a decision before any fix.
 argument-hint: "[<review-path>... | PR #<n>] [--auto]"
 metadata:
-  version: "0.0.20"
+  version: "0.0.21"
+  owner-adapter-role: "execution"
 license: MIT
 ---
 
@@ -13,32 +14,32 @@ A review is a set of claims about code. This skill turns each claim into a decis
 backed by evidence, then fixes only what the evidence supports.
 
 ```text
-repeat? -> intake -> anchor -> records -> verify -> decide -> fix -> prove -> re-review? -> journal -> commit -> report
+repeat? -> intake -> anchor -> records -> check claims -> decide -> fix -> prove -> re-review? -> journal -> commit -> report
 ```
 
 The optional argument is one or more paths to saved reviews (files the user, CI, or
-a standalone `cross-agent` owner archived; it lists one per reviewer, separated by
+another agent CLI run archived; it lists one per reviewer, separated by
 `, `), or `PR #<n>`
-(the form the CI review's `Next step` line passes): the latest review on that pull
+(the form a CI review passes on): the latest review on that pull
 request, the CI auto-review by default, read through a tool the user already configured;
 else take it from the conversation, the plan's `Review` and `Finding` lines, or the
 source the user names (a PR URL through the same tool). Any source of findings works,
-with or without `cr-request`. From the chain it also takes the spec and the plan with its
+whichever tool produced it. When they exist it also takes the spec and the plan with its
 `## Execution record` (without a plan, the spec's `## Verification record`), whose lines
 are signals, not proof.
 
-1. Follow the shared [stage transition contract](../resolve-issue/run-contract.md).
-   Without `--auto`, finish this meaningful stage and request its next transition;
+1. Follow the stage transition contract of the workflow that invoked this work, when
+   there is one. Without `--auto`, finish this meaningful stage and request its next transition;
    internal commands and tasks of the current authorized plan need no extra approval.
    While the next transition waits for the user's answer, start agreed independent work
    from the session queue in the same turn; stop only when there is none. Inside a review
-   loop (`cr-request` -> `cr-received` -> `verify`), a `Next step` that names such a skill
-   needs no user decision under `--auto`; in manual mode the line stays the request of the
+   loop (review, decision on findings, verification), a transition to such a step
+   needs no user decision under `--auto`; in manual mode the report stays the request of the
    transition.
 2. With `--auto`, continue permitted stage transitions and pass the flag to every invoked
-   skill. When invoked by `resolve-issue`, return the result, next action and evidence to
+   skill. When invoked by an orchestrating workflow, return the result, next action and evidence to
    that orchestrator; do not also launch the next stage yourself. A standalone invocation
-   owns its permitted next step. Saved mode is history, never authority in a new session.
+   owns its permitted next transition. Saved mode is history, never authority in a new session.
 3. Critical clarification, product/public-contract changes and conflicting permissions
    still require the user. Under auto the workflow host first consults all configured
    other agent families; delegated executors return a consultation handoff to their host.
@@ -47,25 +48,25 @@ are signals, not proof.
    and cleanup of task-created resources only within the current verified project contract
    and permissions. Tags, releases, infrastructure/data changes and force operations need
    their own applicable authority. Delivery requires the installed G3 helpers,
-   current host action authority and verified project-specific contracts. `finalize --auto` without a chosen action must ask for that choice.
+   current host action authority and verified project-specific contracts. A finalizing step run under `--auto` without a chosen action must ask for that choice.
 
 Under `--auto`, a chain returns to the workflow owner of the invoking step:
-`finalize` while healing its gate, the external-review owner after a requested
-standalone `cross-agent` round, and `plan-craft` after a clean document review or
+the finalizing step while healing its gate, the external-review owner after a requested
+standalone round by another agent CLI, and the planning step after a clean document review or
 `REVIEWER UNAVAILABLE` on its plan. The external-review owner retains its round and
-reviewer continuity; `plan-craft` then starts `implement` instead of `verify`.
+reviewer continuity; the planning step then starts implementation instead of verification.
 
 ## Standalone delegation
 
-1. For an explicit standalone `cross-agent` invocation, the installed workflow owner
+1. For an explicit standalone delegated run by another agent CLI, the installed workflow owner
    selects one current-task unresolved review by path and identity before delegation;
-   see [the owner adapter](../cr-request/cross-agent-adapter.md).
+   it goes through the owner adapter in this skill's own `scripts/` (`owner_adapter.py`).
 2. Ambiguous intake asks for input before model or registry mutation. Stale or unknown
    reviews stay blocked before execution. The owner binds the selected review and
    immutable evidence before launch; the generic launcher never chooses a random result.
 3. Preserve original qualified IDs and the return block. After accepted fixes or commits,
    the owner validates against that binding and records a separate post-fix identity.
-   Original review evidence remains unchanged; the resulting tree needs fresh verify.
+   Original review evidence remains unchanged; the resulting tree needs a fresh verification.
 
 ## 0. Repeat call
 
@@ -76,9 +77,9 @@ table and return block again and nothing is edited; any mismatch is new input.
 
 Read the whole review before acting on any part: items are often related, and fixing
 one early can make another wrong. `REVIEWER UNAVAILABLE` carries nothing to decide:
-report the coverage gap and end with `Next step: none - awaiting user`.
+report the coverage gap and end the report stating that the work awaits the user.
 
-A `cr-request` result already carries its structure; keep each field in the role
+A result of a structured review already carries its structure; keep each field in the role
 [records.md](records.md) gives it. In short: an `UNASSESSED` axis is a
 coverage gap, never a pass; severity is the reviewer's label, not a fact; suggestions
 enter the fix scope only when the user asks; open questions go to the user. Each
@@ -128,7 +129,7 @@ or commit to make inspection easier.
 ## 3. One record per finding
 
 Give every item an ID and a record per [records.md](records.md). Keep the
-reviewer's ID when present: `R<n>-F<k>` from `cr-request`, `R<n>-<reviewer>-F<k>` with
+reviewer's ID when present: `R<n>-F<k>` from a structured review, `R<n>-<reviewer>-F<k>` with
 several reviewers. Items from other sources get `F1`, `F2`, ... with a source prefix when
 there are several. IDs from earlier rounds are never renumbered. Keep apart what the
 reviewer said, what you believe the claim is, and what you will do. When an item's
@@ -177,7 +178,7 @@ across rounds until the owner decides: every later return carries it in `Blockin
 its original ID, and only a line written from the user's words closes it:
 `Ruling: R<n>-F<k> escalation decided - <owner's decision> - <cost if wrong>`.
 
-When `verify` reports that an accepted fix no longer holds because a later task, finding,
+When the verification step reports that an accepted fix no longer holds because a later task, finding,
 or marker removed its behavior on purpose, record
 `Ruling: R<n>-F<k> superseded by <Task <n> | R<m>-F<k> | marker> - <reason> - <cost if wrong>`
 instead of fixing it again; this needs no user consent.
@@ -210,31 +211,31 @@ For each `ACCEPT` and `PARTIAL`:
 - when a fix changes rule or contract wording, search the repository for the old wording
   and update applicable current copies, including unreleased changelog entries; leave
   released entries unchanged;
-- when a safe fix needs a redesign or new scope, escalate instead and route to `specify`
-  (a spec decision is wrong) or `plan-craft` (the plan needs changed tasks);
+- when a safe fix needs a redesign or new scope, escalate instead and route to a spec change
+  (a spec decision is wrong) or a plan change (the plan needs changed tasks);
 - in a document review, edit only the cited section of the spec or plan, except for
   applicable copies of changed rule or contract wording;
 - a fix that materially changes an approved spec (a decision, behavior, contract, or
   criterion) also sets the spec's `Status` back to `draft` in the same edit, and the
-  route is `specify`; a typo-level fix (spelling, a broken link, formatting) leaves
+  route is `spec change`; a typo-level fix (spelling, a broken link, formatting) leaves
   `Status: approved`.
 
 ### Approval invariant
 
-Shared with `specify`, `plan-craft`, and `implement`:
+Shared with whatever writes the spec, plans from it, and implements the plan:
 
 - a draft spec is never planned around as `Spec: none`;
 - a material change to an approved spec (a decision, behavior, contract, or criterion;
-  not a typo) sets `Status: draft` again, including a revision this skill routes to
-  `specify`, and the work it affects pauses until a new explicit yes;
-  after that yes, `plan-craft` revises the existing plan in place with delta tasks
+  not a typo) sets `Status: draft` again, including a revision this skill routes as a
+  spec change, and the work it affects pauses until a new explicit yes;
+  after that yes, the plan is revised in place with delta tasks
   instead of writing a second one;
 - no skill approves or replaces a spec on the user's behalf.
 
 Appending lines to a spec's `## Verification record` is not a material change and does
 not reset its approval.
 
-`cr-received` never sets `Status: approved`; after the revision, `specify` asks the user
+This skill never sets `Status: approved`; after the revision, the spec's owner asks the user
 for a new explicit yes.
 
 ## 7. Prove each resolution
@@ -242,7 +243,7 @@ for a new explicit yes.
 A fix is resolved only with finding-level evidence: the check run, its result, and why
 it proves this finding; "fixed" alone is not evidence. Read the actual diff after the
 fixes, untracked files included, and account for every changed path. Per-finding proof
-is local; the full checks are `verify`'s job before the work is called done.
+is local; the full checks belong to the verification step before the work is called done.
 A check can leave side effects: an updated snapshot or a formatter autofix shows up as
 tracked or untracked changes nobody planned. Name each such change in the report; do not
 accept it silently and do not revert it destructively.
@@ -267,11 +268,11 @@ to do this. When the test cannot run there (dependencies, build state), say so.
 
 ## 8. Decide on re-review
 
-Ask for a scoped re-review (with `cr-request`, against the new target identity) when a
+Ask for a scoped re-review (a fresh review against the new target identity) when a
 fix touched a public contract, security, data or schema, concurrency, or shared code,
 or when several fixes interact. A small, local, test-proven fix needs only its evidence.
 A re-review covers what changed, by a fresh reviewer with a full brief, never by resuming
-the earlier one. `verify` runs after the fixes either way. Each review and fix pass is
+the earlier one. Verification runs after the fixes either way. Each review and fix pass is
 one round of the `review` loop:
 
 ```text
@@ -292,10 +293,11 @@ even when the budget is exhausted. When the rule stops the loop, escalate with w
 kept failing and a proposal to simplify.
 
 The automatic budget is kept per phase, `document` and `code`. Write
-`Round review <n>: [document|code] <cause>`; `cr-request/scripts/round_budget.py
-[--limit <n>]` counts each phase from the journal and gives the next `R<n>`. One round
-count the user gave explicitly covers both phases together. The full rule and its
-scenarios are in `cr-request` (`round-budgets.md`).
+`Round review <n>: [document|code] <cause>`; where a round-budget helper is installed
+with the review step, it counts each phase from the journal and gives the next `R<n>`;
+otherwise count the `Round review` lines by hand, leaving out each round that follows a
+`Ruling: round R<n> started by the user past the limit` line. One round
+count the user gave explicitly covers both phases together.
 
 ## 9. Journal
 
@@ -337,36 +339,35 @@ Re-review: needed (<reason>) | not needed (<reason>)
 Blocking: <open ESCALATE items of all rounds or none>   Deferred: <DEFER items with owner>
 Rulings for the execution record: <lines or none>
 Durable rulings: <paths or none>
-Route: verify | specify | plan-craft (<why>)
+Route: verification | spec change | plan change (<why>)
 ```
 
 Document review: `Changed paths` lists changed sections, `Previous verification` gives
-the file's new `sha256`, and `Route` is `plan-craft` for a plan, `specify` for a spec.
+the file's new `sha256`, and `Route` is `plan change` for a plan, `spec change` for a spec.
 A spec whose accepted fix was material now reads `Status: draft`; the report says so.
 
-The last line of the result, right after the block, is `Next step: <skill> - <reason>`.
-Name the skill in `Next step` as inline code in the host's invocation form: `/<skill>` in
-Claude Code, `$<skill>` in Codex; `none` stays plain text. Skill names in the list below
-are shown bare:
+The report ends with the route in words, with no separate result line. The `Route` field
+names the type of consequence; which step handles it belongs to the workflow that invoked
+this work, and standalone the user decides:
 
-- `Route: verify` -> `Next step: verify - <fixes to check on the new tree>`;
-- `Route: specify` -> `Next step: specify - <the spec decision to revisit>`; after a
-  material fix to an approved spec, `Next step: specify - spec back to draft, approve the
-  revision`;
-- `Route: plan-craft` -> `Next step: plan-craft - <the plan change needed>`;
-- any `ESCALATE` record -> `Next step: none - awaiting user`; `Route` still says where
-  the work goes once the user rules;
-- the Round rule stopped the loop -> `Next step: none - round limit reached, awaiting user`.
+- `Route: verification`: the fixes await verification on the new tree;
+- `Route: spec change`: the spec decision to revisit; after a material fix to an approved
+  spec, say that the spec is back to draft and the revision needs approval;
+- `Route: plan change`: the plan change needed;
+- any `ESCALATE` record: the report ends stating that decisions on the escalated findings
+  are pending the user; `Route` still says where the work goes once the user rules;
+- the Round rule stopped the loop: the report ends stating that the round limit is
+  reached and the work awaits the user.
 
 Replies to the reviewer (including the narrow authorized automatic actions) follow
 [return.md](return.md).
 
 ## When not to use
 
-- Getting a review in the first place, or a re-review: `cr-request`.
+- Getting a review in the first place, or a re-review: a review request, not this skill.
 - Diagnosing a failure that has no review claim behind it: debug it directly.
-- Confirming the work is done after the fixes: `verify`.
-- Merging, releasing, or closing the branch: `finalize`.
+- Confirming the work is done after the fixes: the verification step.
+- Merging, releasing, or closing the branch: the finalizing step.
 
 ## Security Model
 

@@ -2,7 +2,7 @@
 
 The report is the answer `verify` returns. The full matrix is required before
 `cr-request` and before `finalize`; a compact report is enough for an intermediate check.
-Both end with exactly one `Next step` line.
+Both end with the `Record:` line; the report says in words which gate is still open.
 
 ## Full report
 
@@ -34,7 +34,6 @@ Bar check: <weakening found, with path and line, or none; one without a ruling t
 Review blockers: <IDs with severity and disposition, or none>
 Verdict: PASS | FAIL | INCOMPLETE (<owner> - <next action>) | BLOCKED (<what stops the check>)
 Record: Verify: <verdict> full tree <tree SHA> context <digest> <YYYY-MM-DD HH:MM> [working|scoped <paths>]
-Next step: `/<skill>` - <one-line reason>
 ```
 
 ## Compact report
@@ -43,7 +42,6 @@ Next step: `/<skill>` - <one-line reason>
 Verdict: <verdict>   Tree: <full tree ID>
 <only rows whose status is not passed, in the matrix form>
 Record: Verify: <verdict> compact tree <tree SHA> context <digest> <YYYY-MM-DD HH:MM> [working|scoped <paths>]
-Next step: `/<skill>` - <one-line reason>
 ```
 
 A compact `PASS` lists no rows. A scoped run ends its `Verify` line with `scoped <paths>` (the named paths, comma-separated); such a line never counts as a full `Verify: PASS` for `finalize` or `cr-request`. A compact report never stands in for the full matrix:
@@ -135,13 +133,13 @@ each open blocker. What it leaves to this skill:
 
 Blockers come from every round. A review with an unknown tree cannot satisfy the
 current-tree gate. An unfavorable review with zero findings is an evidence gap requiring
-escalation, not a PASS. The choice of the next step
-(SKILL.md step 10) is different: there only a `Review` line with `mode code`, or
-`mode re-review` after a code review, counts as a review of the implementation, so a
-record with only spec or plan reviews leads to `cr-request`, not `finalize`. When the
-record holds the marker `Ruling: plan revised after spec re-approval - <spec path>` or
+escalation, not a PASS. Whether a review of the implementation exists
+(SKILL.md, "Review state and stage transitions") is different: only a `Review` line with
+`mode code`, or `mode re-review` after a code review, counts, so a record with only spec
+or plan reviews still lacks a code review. When the record holds the marker
+`Ruling: plan revised after spec re-approval - <spec path>` or
 `Ruling: spec re-approved - <YYYY-MM-DD>`, only the code reviews after the last marker
-count for that choice.
+count for that question.
 
 ## Record lines
 

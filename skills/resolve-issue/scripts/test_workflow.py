@@ -237,13 +237,23 @@ class Transitions(unittest.TestCase):
 
 
 class Consultations(unittest.TestCase):
-    @unittest.skipUnless(os.environ.get('CROSS_AGENT_TEST_SOURCE'), 'explicit standalone source not supplied; pair unverified')
+    @unittest.skipUnless(os.environ.get('LAUNCHER_TEST_ENTRY'), 'LAUNCHER_TEST_ENTRY (path to the launcher script) not supplied; pair unverified')
     def test_actual_standalone_core_with_fake_read_only_agent(self):
         import importlib
-        core_scripts = Path(os.environ['CROSS_AGENT_TEST_SOURCE']) / 'skills/cross-agent/scripts'
-        sys.path.insert(0, str(core_scripts))
-        self.addCleanup(lambda: sys.path.remove(str(core_scripts)))
-        core = importlib.import_module('cross_agent')
+        import importlib.util
+        from types import SimpleNamespace
+        entry = Path(os.environ['LAUNCHER_TEST_ENTRY']).resolve()
+        sys.path.insert(0, str(entry.parent))
+        self.addCleanup(sys.path.remove, str(entry.parent))
+        spec = importlib.util.spec_from_file_location(entry.stem, entry)
+        launcher = importlib.util.module_from_spec(spec)
+        sys.modules[entry.stem] = launcher
+        spec.loader.exec_module(launcher)
+        request_api = importlib.import_module(entry.stem + '_request')
+        state_api = importlib.import_module(entry.stem + '_state')
+        core = SimpleNamespace(HostContext=launcher.HostContext, dispatch=launcher.dispatch,
+            load_config=request_api.load_config, parse_request=request_api.parse_request,
+            TaskContext=state_api.TaskContext)
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve(); binary = root / 'bin'; binary.mkdir()
             (binary / 'python3').symlink_to(sys.executable)
@@ -519,6 +529,92 @@ class ReviewRegressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             w.run_loop(state, w.Invocation(auto=True), lambda *args:None,
                        measure_identity=lambda stage,state:dict(state['identity']))
+
+
+class CrReceivedRoute(unittest.TestCase):
+    def pending(self):
+        state = fixture(); state['current_stage'] = 'code-review'
+        state = w.record(state, 'passed', evidence=['old review'])
+        state['current_stage'] = 'cr-received'; state['status'] = 'pending'
+        return state
+
+    def run_route(self, route, auto=True):
+        calls = []
+        def execute(stage, state, args):
+            calls.append(stage)
+            out = {'status': 'passed', 'evidence': ['decision evidence']}
+            if route is not None and stage == 'cr-received':
+                out['route'] = route
+            return out
+        state = self.pending()
+        result = w.run_loop(state, w.Invocation(auto=auto), execute,
+                            measure_identity=lambda *args: dict(state['identity']))
+        return result, calls, execute, state
+
+    def test_spec_and_plan_change_route_to_stage_and_survive_answer(self):
+        for route, stage in (('spec change', 'specify'), ('plan change', 'plan-craft')):
+            result, calls, execute, state = self.run_route(route)
+            self.assertEqual(calls, ['cr-received'])
+            self.assertEqual((result['current_stage'], result['status']), (stage, 'awaiting-user'))
+            self.assertEqual(result['records'][-1]['route'], route)
+            self.assertEqual(result['records'][-1]['evidence'], ['decision evidence'])
+            w.validate_state(json.loads(json.dumps(result)))
+            result = w.answer_question(result, 'continue')
+            calls.clear()
+            w.run_loop(result, w.Invocation(auto=True, requirements_approved=True), execute,
+                       measure_identity=lambda *args: dict(state['identity']))
+            self.assertEqual(calls[0], stage)
+
+    def test_reconciled_record_with_route_stops_before_stage(self):
+        for route, stage in (('spec change', 'specify'), ('plan change', 'plan-craft')):
+            for auto in (True, False):
+                state = w.record(self.pending(), 'passed', evidence=['reconciled decision'], route=route)
+                calls = []
+                result = w.run_loop(state, w.Invocation(auto=auto), lambda s, *a: calls.append(s) or {},
+                                    measure_identity=lambda *args: dict(state['identity']))
+                self.assertEqual(calls, [])
+                self.assertEqual((result['current_stage'], result['status']), (stage, 'awaiting-user'))
+                self.assertEqual(result['question']['route'], route)
+                self.assertEqual(result['question']['evidence'], ['reconciled decision'])
+
+    def test_stop_answer_blocks_route_stage(self):
+        result, calls, execute, state = self.run_route('spec change')
+        result = w.answer_question(result, 'Stop')
+        self.assertEqual((result['current_stage'], result['status']), ('specify', 'blocked'))
+        self.assertIn('User stopped at review route "spec change"', result['blockers'][0])
+        w.validate_state(json.loads(json.dumps(result)))
+        calls.clear()
+        w.run_loop(result, w.Invocation(auto=True, requirements_approved=True), execute,
+                   measure_identity=lambda *args: dict(state['identity']))
+        self.assertEqual(calls, [])
+
+    def test_manual_route_also_awaits_user(self):
+        result, calls, _, _ = self.run_route('plan change', auto=False)
+        self.assertEqual((result['current_stage'], result['status']), ('plan-craft', 'awaiting-user'))
+
+    def test_verification_and_absent_route_keep_current_behaviour(self):
+        for route in ('verification', None):
+            result, calls, _, _ = self.run_route(route)
+            self.assertEqual(calls[:2], ['cr-received', 'review-verify'])
+            self.assertNotIn('specify', calls)
+        result, _, _, _ = self.run_route('verification', auto=False)
+        self.assertEqual((result['current_stage'], result['status']), ('review-verify', 'awaiting-user'))
+
+    def test_invalid_route_rejected_and_old_records_validate(self):
+        for bad in ('docs', '', None, 3):
+            state = self.pending()
+            with self.assertRaises(ValueError):
+                w.run_loop(state, w.Invocation(auto=True),
+                           lambda *a: {'status': 'passed', 'evidence': ['x'], 'route': bad},
+                           measure_identity=lambda *args: dict(state['identity']))
+        state = self.pending(); state['current_stage'] = 'verify'
+        with self.assertRaises(ValueError):
+            w.run_loop(state, w.Invocation(auto=True),
+                       lambda *a: {'status': 'passed', 'evidence': ['x'], 'route': 'spec change'},
+                       measure_identity=lambda *args: dict(state['identity']))
+        with self.assertRaises(ValueError):
+            w.record(self.pending(), 'passed', evidence=['x'], route='nope')
+        w.validate_state(self.pending())
 
 
 if __name__ == '__main__':

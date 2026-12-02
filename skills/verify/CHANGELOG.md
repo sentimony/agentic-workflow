@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.18] - 2026-12-02
+
+1. The `Next step` section is replaced by "Review state and stage transitions": the result states the verdict and, in words, the gate that is still open. The order of the stages lives in the `agentic-workflow` skill. Report and tree fingerprint references updated to match.
+2. The description no longer ends by naming the devflow counterpart of the skill.
+
 ## [0.0.17] - 2026-11-16
 
 1. Description names the renamed `sentimony/skills` skill `verify-gate` (was `verification-gate`).

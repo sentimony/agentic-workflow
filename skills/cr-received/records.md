@@ -1,6 +1,6 @@
 # Records, States, and the Summary
 
-## Fields of a cr-request result
+## Fields of a structured review result
 
 - **Target reviewed** - the identity the findings belong to (step 2).
 - **Axis verdicts** - `FINDINGS` and `UNASSESSED` axes are open; an `UNASSESSED` axis
@@ -28,8 +28,8 @@ local diff drivers from rewriting the output.
 
 `<host-path>` is the record host relative to the root; drop the `-- . ':(exclude)...'`
 part when there is no host in the repository. Leaving the host out keeps the record lines
-that `cr-request` appends after a review from changing the uncommitted state. The last two
-commands are the `Uncommitted state` recipe of `cr-request` `target.md`, word
+that the review step appends after a review from changing the uncommitted state. The last two
+commands are the `Uncommitted state` recipe of the review target definition, word
 for word, so the two values compare. `--stdin-paths` unquotes the C-quoted names that
 `ls-files` prints under `core.quotePath`, so untracked names with non-ASCII bytes, quotes,
 tabs, or newlines hash as they are.
@@ -114,7 +114,7 @@ A document finding cites a section (`§<heading>`) and has no test to fail. Use 
   section relies on, and record what it showed;
 - a pointer to coverage elsewhere: the plan step or task that already handles the point
   (for example, deferred to `Task <n>`), quoted by heading;
-- a scoped re-review: after the edit, only the changed section goes back to `cr-request`
+- a scoped re-review: after the edit, only the changed section goes back to a review
   in document mode, not the whole file.
 
 The resolution evidence of a document fix is the edited section and the file's new

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.21] - 2026-12-02
+
+1. Reports where the work goes next in words and by the `Route` field; the `Next step` line is gone, and the skill names no other skill. `Route` values are now `verification`, `spec change` or `plan change`; the adapter rejects the old values.
+2. The description no longer ends by naming the devflow counterpart of the skill.
+3. Binding migration: the old entrypoint `skills/cr-request/scripts/cross_agent_adapter.py` is gone; the new entrypoints are `skills/cr-request/scripts/owner_adapter.py` (role `review`) and `skills/cr-received/scripts/owner_adapter.py` (role `execution`). The two copies are identical and each reads its role from `metadata.owner-adapter-role`. A host updates `installed_root` (the skill directory) and `entrypoint` of each binding; the owner id `sentimony.agentic-workflow` and protocol v1 are unchanged. The paired-test variable `CROSS_AGENT_TEST_SOURCE` is replaced by `LAUNCHER_TEST_ENTRY` (path to the launcher script file).
+
 ## [0.0.20] - 2026-11-16
 
 1. Description names the renamed `sentimony/skills` skill `received-review` (was `review-resolution`).

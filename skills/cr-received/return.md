@@ -3,7 +3,7 @@
 For explicit standalone delegation, the workflow owner checks target freshness and
 durably binds the host-selected review path/identity before execution. After accepted
 fixes or commits it checks immutable original evidence, finding dispositions and return
-fields against that binding, and reports a separate post-fix identity for fresh verify.
+fields against that binding, and reports a separate post-fix identity for fresh verification.
 Ambiguous intake requests input before launch. The adapter grants no new permissions.
 
 ## Repeat call
@@ -55,7 +55,7 @@ Round <loop> <n>: <cause>
 - `Deferred` - one line per `DEFER`, naming the item, its owner, and where it is tracked.
 - `Round review <n>` - one line per review round, with the mechanism the findings hit
   as the cause. `n` equals the review number `R<n>` of the `Received` line; skip the line
-  when the journal already has `Round review <n>` from `cr-request`.
+  when the journal already has `Round review <n>` from the review step.
 
 Without a plan or a spec record, write nothing: the same lines go under
 `Rulings for the execution record` in the return block. The record lines go into the
@@ -71,7 +71,7 @@ Re-review: needed (<reason>) | not needed (<reason>)
 Blocking: <open ESCALATE items of all rounds or none>   Deferred: <DEFER items with owner>
 Rulings for the execution record: <lines or none>
 Durable rulings: <paths or none>
-Route: verify | specify | plan-craft (<why>)
+Route: verification | spec change | plan change (<why>)
 ```
 
 - `Changed paths` - every path the fixes touched, untracked files included.
@@ -88,18 +88,18 @@ Route: verify | specify | plan-craft (<why>)
 - `Durable rulings` - the paths that got a comment or an `AGENTS.md` sentence for a ruling
   to leave code as it is (step 5 of `SKILL.md`); `none - document review` for a spec or
   plan review.
-- `Route` - `verify` after code fixes; `specify` when a fix needs a spec decision
-  changed; `plan-craft` when the plan needs new or changed tasks.
+- `Route` - `verification` after code fixes; `spec change` when a fix needs a spec decision
+  changed; `plan change` when the plan needs new or changed tasks.
 
 Document variant (review of a spec or plan): `Changed paths` lists the changed sections
 as `§<heading>`, `Previous verification` gives the new `sha256` of the file, and `Route`
-is `plan-craft` for a plan or `specify` for a spec. An accepted fix that materially
+is `plan change` for a plan or `spec change` for a spec. An accepted fix that materially
 changes an approved spec (a decision, behavior, contract, or criterion) sets its `Status`
 to `draft` in the same edit, and `Changed paths` lists `§Status` too; a typo-level fix
 keeps `approved`.
 
-The line right after the block is `Next step:` naming the same skill as `Route`, except
-that any `ESCALATE` makes it `Next step: none - awaiting user`.
+The report ends right after the block with the same route in words, except that any
+`ESCALATE` makes it end stating that decisions on the escalated findings await the user.
 
 ## Replies to the reviewer
 
@@ -128,7 +128,7 @@ The host may also reply REJECT only in the current PR/head's yngwald finding thr
 Use the host CLI from the skill package (run `--help` for its full interface):
 
 ```sh
-python3 <cr-received>/scripts/reply_disposition.py --repository owner/repo --pr 42 \
+python3 <this-skill-dir>/scripts/reply_disposition.py --repository owner/repo --pr 42 \
   --head <full-current-sha> --origin-review-id 101 --original-id R1-F1 \
   --path src/a.py --root-comment-id 11 --disposition REJECT --reason-file <reason-file>
 ```
@@ -163,11 +163,11 @@ host writers per finding. These guards do not grant a write token to the reviewe
 
 ## Stage transition ownership
 
-1. Follow [the shared transition contract](../resolve-issue/run-contract.md).
+1. Follow the transition contract of the invoking workflow, when there is one.
    Manual intake finishes before requesting the next stage. Auto carries only current
    verified permissions; product decisions and project/session prohibitions still stop it.
-2. When invoked by resolve-issue, return disposition/evidence and next action to that
-   orchestrator. Do not also start verify. Standalone auto owns its permitted next step.
+2. When invoked by an orchestrating workflow, return disposition/evidence and next action to that
+   orchestrator. Do not also start verification. Standalone auto owns its permitted next transition.
 3. Keep original review identity separate from a post-fix receipt; current host-generated
    intake binding is required for delegated findings execution. Saved mode or child
    output cannot authorize a later stage or supply that binding.

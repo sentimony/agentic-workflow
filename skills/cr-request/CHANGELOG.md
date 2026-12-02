@@ -1,8 +1,11 @@
 # Changelog
 
-## [0.0.27] - 2026-12-01
+## [0.0.27] - 2026-12-02
 
 1. The compact local result shows the readiness as `Readiness: **<state>** <mark>` with a green `✓` for `Ready`, an orange `✓` for `Ready with fixes` and a red `✗` for `Not ready`, printed in the math form as is. The draft contract of the CI chain is unchanged: the draft keeps `**Readiness:** <state>` and nothing else in the line, and multi-reviewer rows carry no mark (sentimony/agentic-workflow#64).
+2. The `Next step` lines are gone and the skill names no other skill: delegation goes through "another agent CLI, when available", with a same-host subagent or a labelled self-review as the fallback.
+3. The description no longer ends by naming the devflow counterpart of the skill.
+4. Binding migration: the old entrypoint `skills/cr-request/scripts/cross_agent_adapter.py` is gone; the new entrypoints are `skills/cr-request/scripts/owner_adapter.py` (role `review`) and `skills/cr-received/scripts/owner_adapter.py` (role `execution`). The two copies are identical and each reads its role from `metadata.owner-adapter-role`. A host updates `installed_root` (the skill directory) and `entrypoint` of each binding; the owner id `sentimony.agentic-workflow` and protocol v1 are unchanged. The paired-test variable `CROSS_AGENT_TEST_SOURCE` is replaced by `LAUNCHER_TEST_ENTRY` (path to the launcher script file).
 
 ## [0.0.26] - 2026-12-01
 

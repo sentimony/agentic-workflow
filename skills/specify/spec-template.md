@@ -86,14 +86,6 @@ which shell commands or network calls the change makes.
 1. <First key point>
 2. <Second key point>
 
-## Next step
-
-```text
-<Localized prompt naming this exact spec path and plan-craft, requesting explicit
-approval before planning while draft. After approval, name plan-craft as the next step
-when currently authorized. Check current status and let plan-craft select a matching
-plan under its step 3; pass the exact path of any already selected plan.>
-```
 ````
 
 ## Route `note`, sections in this order
@@ -103,15 +95,15 @@ plan under its step 3; pass the exact path of any already selected plan.>
 ## Decisions
 ## Acceptance criteria
 ## Short conclusion
-## Next step
 ```
 
 Use numbered lists in new content. Keep existing record history and append any
-verification record after these sections. Refresh both sections while drafting before
+verification record after these sections. Refresh the conclusion while drafting before
 asking for approval, then preserve approved content apart from permitted record appends.
-Use conditional wording for the approval and next transition so approval needs no rewrite.
+Use conditional wording for the approval and any later transition so approval needs no rewrite.
 Recognize localized headings in legacy drafts and update them instead of adding duplicates.
-The prompt records the state at save time; a plan created later does not update this spec.
+Leave a legacy copyable-prompt section as it is: it is history, never authority, and a plan
+created later does not update this spec.
 
 ## Decision rules
 

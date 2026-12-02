@@ -23,6 +23,8 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_plugin_layout.py'
           python3 -m unittest discover -s scripts -p 'test_auto_reviewer.py'
           python3 -m unittest discover -s scripts -p 'test_fingerprint_copies.py'
+          python3 -m unittest discover -s scripts -p 'test_adapter_copies.py'
+          python3 -m unittest discover -s scripts -p 'test_skill_refs.py'
           python3 -m unittest discover -s skills/cr-received/scripts -p 'test_*.py'
           python3 -m unittest discover -s skills/cr-request/scripts -p 'test_*.py'
 
@@ -38,7 +40,7 @@ jobs:
               ("skills/implement/scripts", "test_post_merge_evidence.py"),
               ("scripts", "test_delivery_integration.py"),
               ("skills/resolve-issue/scripts", "test_*.py"),
-              ("scripts", "test_next_step_contract.py"),
+              ("scripts", "test_no_next_step.py"),
               ("scripts", "test_entry_points.py"),
               ("skills/plan-craft/scripts", "test_plan_structure.py"),
               ("skills/implement/scripts", "test_snapshot_record.py"),
@@ -107,6 +109,14 @@ jobs:
               print(f"::error::{err}")
           sys.exit(1 if errors else 0)
           PY
+
+      - name: Check skill references
+        run: python3 scripts/check_skill_refs.py --root . --isolated cr-request --isolated cr-received
+
+      - name: Compare the foreign skill snapshot with live main
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python3 scripts/check_skill_refs.py --root . --compare-snapshot
 
       - name: Check manifests, no own marketplace, and README versions
         run: |

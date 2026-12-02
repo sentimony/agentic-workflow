@@ -295,7 +295,8 @@ kept failing and a proposal to simplify.
 The automatic budget is kept per phase, `document` and `code`. Write
 `Round review <n>: [document|code] <cause>`; where a round-budget helper is installed
 with the review step, it counts each phase from the journal and gives the next `R<n>`;
-otherwise count the `Round review` lines by hand. One round
+otherwise count the `Round review` lines by hand, leaving out each round that follows a
+`Ruling: round R<n> started by the user past the limit` line. One round
 count the user gave explicitly covers both phases together.
 
 ## 9. Journal

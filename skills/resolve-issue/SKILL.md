@@ -55,8 +55,11 @@ Read [the run and transition contract](run-contract.md) before execution.
 3. Orchestrated skills return result, next action and evidence to this owner instead
    of recursively starting the next skill. Standalone skills use the same transition
    rule themselves. A resumed session needs fresh explicit invocation authority.
-   Map the `Route` field of a `cr-received` result to the next stage: `Route: verification`
-   to `verify`, `Route: spec change` to `specify`, `Route: plan change` to `plan-craft`.
+   The `Route` field of a `cr-received` result names the next stage: `Route: verification`
+   continues to `verify` (`scripts/workflow.py` advances a passed `cr-received` stage there);
+   `Route: spec change` and `Route: plan change` return the stage as `awaiting-user` with the
+   route in its question, and the run resumes at `specify` or `plan-craft` only after the
+   user's transition, since the approved spec or plan changes.
    Read the stage result from its explicit fields (`status`, `evidence`), never from a
    next-step line of another skill.
 4. Use `scripts/workflow.py` for validation and durable local state. The trusted host

@@ -32,8 +32,10 @@ issue -> specify -> plan-craft -> implement -> verify -> cr-request -> cr-receiv
 
 ## Transitions
 
-Each row is the next skill for a result. A result that needs the user stops there: the
-skill reports in words that it awaits the named owner.
+Each row is the next skill for a result. Rows of one skill are read top-down and the first
+matching row wins: a stop row and an unfinished outward task come before the rows that move
+on. A result that needs the user stops there: the skill reports in words that it awaits the
+named owner.
 
 | After | Result | Next |
 | --- | --- | --- |
@@ -54,12 +56,12 @@ skill reports in words that it awaits the named owner.
 | `implement` | a failing claim has no task, or no plan and more than one or two obvious edits | `plan-craft` |
 | `implement` | a task is blocked, a ruling or an outward confirmation awaits the user, or the round rule stopped | none: awaiting the user |
 | `implement` | post-merge evidence pending | none: keep the local artifact and retry the authorized publication |
+| `verify` | PASS, review closed, a plan task with outward effect not done | `implement` for that task, which needs confirmation |
 | `verify` | PASS, no code review after the base | `cr-request` in code mode |
 | `verify` | PASS, last review has no findings and no decision follows | `finalize` |
 | `verify` | PASS, last review has only Minor findings and no decision follows | `cr-received` |
 | `verify` | PASS, last decision says re-review needed | `cr-request` in re-review mode |
 | `verify` | PASS, review resolved, re-review not needed | `finalize` |
-| `verify` | PASS, review closed, a plan task with outward effect not done | `implement` for that task, which needs confirmation |
 | `verify` | FAIL | `implement`, or `cr-received` when a claim tagged to a review finding fails, within the round rule |
 | `verify` | INCOMPLETE or BLOCKED, or the round rule stopped | none: awaiting the owner named in the report |
 | `cr-request` | findings, or a re-review leaves a finding not addressed | `cr-received` |
@@ -70,10 +72,10 @@ skill reports in words that it awaits the named owner.
 | `cr-request` | clean code review, full verify PASS on this tree | `finalize` |
 | `cr-request` | clean code review, no full verify PASS on this tree | `verify` |
 | `cr-request` | reviewer unavailable | none: choose another reviewer or retry |
+| `cr-received` | an escalated finding, or the round rule stopped | none: awaiting the user; the Route says where the work goes after the ruling |
 | `cr-received` | Route: verification | `verify` |
 | `cr-received` | Route: spec change | `specify` |
 | `cr-received` | Route: plan change | `plan-craft` |
-| `cr-received` | an escalated finding, or the round rule stopped | none: awaiting the user; the Route says where the work goes after the ruling |
 | `finalize` | integrated, PR opened or updated, kept, paused or discarded | a skill that records session learnings, when installed |
 | `finalize` | no full PASS on this tree, or the tree changed during the run | `verify` |
 | `finalize` | PASS but no code review, or re-review still needed | `cr-request` |

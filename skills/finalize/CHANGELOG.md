@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.19] - 2026-12-07
+
+1. `squash` passes the commit message explicitly: `gh pr merge --squash --subject "<title>" --body-file <file>` with the title and body read from the PR right before the merge (the REST fallback sends `commit_title` and `commit_message`), so the PR description becomes the squash commit body whatever the repository's `squash_merge_commit_message` is (sentimony/agentic-workflow#71).
+2. `pr-body.md` writes the body as the future squash commit body: final state, reasons and risks, with the merge-time sections short and last.
+
 ## [0.0.18] - 2026-12-02
 
 1. The `Next step` lines are gone: a failed gate, an unfinished merge or rebase, a `working` verdict and a missing review end by saying in words what is needed. The report section is a list of conditions in the original order of precedence (post-merge evidence pending first) with no mapping to the next skill; the `agentic-workflow` transition table chooses the next stage. The recording of session learnings is described by role ("a skill that records the session's lasting learnings, when one is installed"), not by name.

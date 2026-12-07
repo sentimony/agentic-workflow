@@ -180,8 +180,8 @@ gh pr view <pr> --json title,body --jq .body > <file>
 ```
 
 The title and body come from the same read as the confirmation in step 2 of the
-recipe; a body edited after that read needs a new read. The body ends with the
-`Closes #<n>` lines of the PR, so the squash commit keeps them.
+recipe; a body edited after that read needs a new read. When the PR body has
+`Closes #<n>` lines, the squash commit keeps them.
 
 Immediately before either merge command, run the merge boundary guard with the
 accepted full head/base and a fresh observation. A changed head/base requires the

@@ -2,7 +2,8 @@
 
 ## [0.0.7] - 2026-12-08
 
-1. Route selected external plan reviews through intake, including zero findings, before continuing implementation.
+1. Route selected external plan reviews through intake, including zero findings, before
+   continuing implementation. Changed plan trees go back to planning after user approval.
 
 ## [0.0.6] - 2026-12-02
 

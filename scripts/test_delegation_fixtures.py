@@ -1,4 +1,4 @@
-"""Stage tests with scratch Git and, when configured, the actual launcher and fake CLIs."""
+"""Delegation tests with scratch Git and an opt-in actual launcher with fake CLIs."""
 import hashlib
 import importlib.util
 import json
@@ -137,23 +137,51 @@ class DelegationFixtures(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'protected Git metadata changed'):
             delegation.check_snapshot(before)
 
-    def test_local_intake_cannot_override_reject_both(self):
-        run = self.artifacts / 'comparison'
-        run.mkdir(mode=0o700)
+    def proposal_receipt(self, *, verdict='PASS', recommendation='A', findings='', dispositions='none'):
+        run = Path(tempfile.mkdtemp(prefix='comparison-', dir=self.artifacts))
         archive = run / 'review.md'
         selected, other = 'a' * 64, 'b' * 64
-        text = (f'Proposal round: R1\nCandidate A: {selected} PASS - usable\n'
-                f'Candidate B: {other} PASS - usable\nRecommendation: reject - reject both\n')
+        text = (f'Proposal round: R1\nCandidate A: {selected} {verdict} - fixture\n'
+                f'Candidate B: {other} PASS - fixture\n'
+                f'Recommendation: {recommendation} - fixture\n{findings}')
         archive.write_text(text)
         archive.chmod(0o600)
         (run / 'identity.json').write_text(json.dumps(self.identity))
-        receipt = {'status': 'eligible', 'route': 'verification', 'base': self.head,
-                   'round': 'R1', 'candidate': 'A', 'sha256': selected,
-                   'review_path': str(archive),
-                   'review_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
-                   'received': 'Received R1: none Re-review: not needed'}
+        return {'status': 'eligible', 'route': 'verification', 'base': self.head,
+                'round': 'R1', 'candidate': 'A', 'sha256': selected,
+                'review_path': str(archive),
+                'review_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+                'received': f'Received R1: {dispositions} Re-review: not needed'}
+
+    def check_receipt(self, receipt):
+        delegation.check_intake(receipt, self.artifacts, self.repo, self.head, receipt['sha256'])
+
+    def test_local_intake_cannot_override_reject_both(self):
         with self.assertRaisesRegex(ValueError, 'rejects both candidates'):
-            delegation.check_intake(receipt, self.artifacts, self.repo, self.head, selected)
+            self.check_receipt(self.proposal_receipt(recommendation='reject'))
+
+    def test_selected_findings_verdict_needs_a_matching_disposition(self):
+        with self.assertRaisesRegex(ValueError, 'selected candidate verdict has no matching finding'):
+            self.check_receipt(self.proposal_receipt(verdict='FINDINGS'))
+        with self.assertRaisesRegex(ValueError, 'selected candidate verdict has no matching finding'):
+            self.check_receipt(self.proposal_receipt(verdict='FINDINGS',
+                findings='R1-B-F1 [Important]\n', dispositions='R1-B-F1 REJECT'))
+        for scope in ('A', 'both'):
+            with self.subTest(scope=scope):
+                finding = f'R1-{scope}-F1'
+                record = f'{finding} [Important]\n'
+                with self.assertRaisesRegex(ValueError, 'every candidate finding'):
+                    self.check_receipt(self.proposal_receipt(verdict='FINDINGS', findings=record))
+                self.check_receipt(self.proposal_receipt(verdict='FINDINGS', findings=record,
+                    dispositions=f'{finding} REJECT'))
+
+    def test_unresolved_escalation_on_rejected_candidate_stops_application_only(self):
+        finding = 'R1-B-F1 [Important]\n'
+        with self.assertRaisesRegex(ValueError, 'unresolved or escalated'):
+            self.check_receipt(self.proposal_receipt(findings=finding,
+                dispositions='R1-B-F1 ESCALATE'))
+        self.check_receipt(self.proposal_receipt(findings=finding,
+            dispositions='R1-B-F1 REJECT'))
 
     def test_actual_launcher_captures_separate_writers_and_archives_bound_comparison(self):
         launcher = os.environ.get('LAUNCHER_TEST_ENTRY')

@@ -42,6 +42,7 @@ jobs:
               ("skills/resolve-issue/scripts", "test_*.py"),
               ("scripts", "test_no_next_step.py"),
               ("scripts", "test_entry_points.py"),
+              ("scripts", "test_delegation_fixtures.py"),
               ("skills/plan-craft/scripts", "test_plan_structure.py"),
               ("skills/implement/scripts", "test_snapshot_record.py"),
               ("skills/verify/scripts", "test_context_digest.py"),

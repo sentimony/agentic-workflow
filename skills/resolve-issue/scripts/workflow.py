@@ -249,6 +249,12 @@ def validate_handoff(value):
     return value
 
 
+def _latest_passed_review(state, *, valid_only):
+    return next((entry for entry in reversed(state['records'])
+                 if entry['stage'] in ('plan-review', 'code-review')
+                 and (entry['valid'] or not valid_only) and entry['status'] == 'passed'), None)
+
+
 def _next(state):
     stage = state['current_stage']
     if stage == 'delivery':
@@ -256,9 +262,7 @@ def _next(state):
     if stage == 'intake' and state['requirements_clear']:
         return 'plan-craft'
     if stage in ('plan-review', 'cr-received'):
-        last = next((entry for entry in reversed(state['records'])
-                     if entry['stage'] in ('plan-review', 'code-review') and entry['valid']
-                     and entry['status'] == 'passed'), None)
+        last = _latest_passed_review(state, valid_only=True)
         if last and last.get('review_intake'):
             return 'cr-received' if stage == 'plan-review' else 'implement'
     return STAGES[STAGES.index(stage) + 1]
@@ -450,7 +454,14 @@ def _advance(state, invocation, entry):
     if stage == 'intake' and result['requirements_clear']:
         result = record(result, 'skipped', evidence=entry['evidence'], stage='specify',
                         reason='Trusted issue intake confirms clear approved requirements')
-    if stage == 'cr-received' and entry.get('pre_identity', result['identity'])['tree'] != result['identity']['tree']:
+    before = entry.get('pre_identity', result['identity'])
+    if stage == 'cr-received' and before['tree'] != result['identity']['tree']:
+        # Retargeting invalidates the old review as evidence but preserves its intake source.
+        review = _latest_passed_review(result, valid_only=False)
+        if review and review.get('review_intake') and review['identity'] == before:
+            intake = _terminal_record(result)
+            intake['route'] = 'plan change'
+            return _route_stop(result, intake)
         result['current_stage'] = 'verify'
         result['rounds'] += 1
     else:

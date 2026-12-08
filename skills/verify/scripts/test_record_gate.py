@@ -52,6 +52,7 @@ class GateTest(Case):
         finding = 'Finding R2-A-F1: Critical proposal.py:1 - candidate defect'
         received = 'Received R2: R2-A-F1 ESCALATE, R1-codex-F1 REJECT Re-review: not needed'
         self.assertEqual(self.gate([BASE, candidate, finding, received, VERIFY]), ['no-code-review'])
+        self.assertEqual(self.gate([BASE, CODE, candidate, finding, received, VERIFY]), [])
         open_source = 'Finding R1-codex-F1: Important source.py:1 - defect'
         self.assertEqual(
             self.gate([BASE, CODE, open_source, 'Received R1: none Re-review: needed',

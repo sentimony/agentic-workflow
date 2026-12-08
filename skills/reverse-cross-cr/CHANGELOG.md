@@ -8,3 +8,5 @@
 3. Route the comparison through decision-only intake before trusted host selection,
    application and verification on the changed tree. Close a comparison that rejects
    both candidates without selecting a patch.
+4. Block application when a selected unfavorable verdict lacks a corresponding
+   disposition or any candidate still has an unresolved escalation.

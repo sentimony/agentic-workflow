@@ -40,8 +40,12 @@ the findings intake stage for decisions on an existing report.
    session evidence, missing coverage, and original findings and previous statuses.
    Use `R<n>-<reviewer>-F<k>` to distinguish findings when several reviewers share the
    round. Append `Review`, `Finding`, any re-review `Status`, and origin and phase
-   `Round` lines in the existing record format. With no record host, return those lines
-   with the evidence. Avoid duplicates when recovering a receipt.
+   `Round` lines in the existing record format. Use one `Review` line per completed
+   reviewer under the same round ID, with its full tree fingerprint and single-token
+   model ID in the `reviewer` field. Record `origin automatic` when the workflow or
+   `--auto` starts the round, including with external transport. An explicit standalone
+   manual invocation is `user-started`. With no record host, return the lines with the
+   evidence. Avoid duplicates when recovering a receipt.
 5. Every completed round goes to `cr-received`, including a clean report with zero
    findings. An unfavorable report with zero findings is an evidence gap for intake
    to surface. An archive failure or stale result blocks the handoff. Preserve each

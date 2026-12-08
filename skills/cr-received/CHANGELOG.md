@@ -5,6 +5,7 @@
 1. Handle proposal comparisons through local decision-only intake and record
    completed zero-finding rounds. A comparison that rejects both candidates
    leaves neither eligible. The execution adapter declines comparison archives.
+2. Route a plan changed during external-review intake to planning and fresh review.
 
 ## [0.0.21] - 2026-12-02
 

@@ -239,22 +239,25 @@ def check_intake(receipt, root, repository, head, digest):
         raise ValueError('invalid archived proposal recommendation')
     if recommendation[1] == 'reject':
         raise ValueError('archived proposal recommendation rejects both candidates')
+    verdicts = {}
     for candidate_id in ('A', 'B'):
-        verdicts = re.findall(rf'(?m)^Candidate {candidate_id}: (.*)$', text)
+        rows = re.findall(rf'(?m)^Candidate {candidate_id}: (.*)$', text)
         expected = re.escape(digest) if candidate_id == selected else r'[0-9a-f]{64}'
-        if len(verdicts) != 1 or not re.fullmatch(
-                rf'{expected} (?:PASS|FINDINGS) - \S.*', verdicts[0]):
+        verdict = re.fullmatch(rf'{expected} (PASS|FINDINGS) - \S.*', rows[0]) if len(rows) == 1 else None
+        if verdict is None:
             raise ValueError('review does not assess both candidates and name the selected digest')
+        verdicts[candidate_id] = verdict[1]
     finding = rf'{round_id}-(?:A|B|both)-F[1-9][0-9]*'
     ids = re.findall(rf'(?m)^[ \t]*({finding}) \[', text)
+    if verdicts[selected] == 'FINDINGS' and not any(ident.split('-')[1] in (selected, 'both') for ident in ids):
+        raise ValueError('selected candidate verdict has no matching finding')
     received = re.fullmatch(rf'Received {round_id}: (.+) Re-review: (?:needed|not needed)',
                             receipt.get('received', ''))
     if not received:
         raise ValueError('matching Received line is required before applying a candidate')
-    if not ids and received[1] == 'none':
-        return
     dispositions = {}
-    for item in received[1].split(', '):
+    items = received[1].split(', ') if received[1] != 'none' else ()
+    for item in items:
         row = re.fullmatch(rf'({finding}) (ACCEPT|REJECT|PARTIAL|DEFER|ESCALATE|OUTDATED)', item)
         if not row or row[1] in dispositions:
             raise ValueError('invalid or duplicate proposal finding disposition')

@@ -103,8 +103,8 @@ report the coverage gap and end the report stating that the work awaits the user
    findings requiring action. For a completed external plan review that leaves the
    reviewed plan ready without edits, use `Route: verification` with the unchanged
    plan and its review evidence. The workflow resumes the authorized implementation
-   transition from that document stage. A material correction still takes the actual
-   plan or spec change Route.
+   transition from that document stage. A changed plan takes `Route: plan change`
+   and needs a fresh review. A material spec correction takes `Route: spec change`.
 
 A result of a structured review already carries its structure; keep each field in the role
 [records.md](records.md) gives it. In short: an `UNASSESSED` axis is a

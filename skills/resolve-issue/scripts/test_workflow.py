@@ -58,6 +58,51 @@ class Primitives(unittest.TestCase):
                 self.assertTrue(all(args == ['--auto'] for _, args in calls))
                 self.assertEqual(result['current_stage'], 'implement')
 
+    def test_changed_external_plan_intake_requires_plan_change_on_run_and_resume(self):
+        updated = {'head': 'c' * 40, 'tree': 'd' * 40}
+        for review_stage, external in (('plan-review', True), ('code-review', False)):
+            for recover in (False, True):
+                with self.subTest(review_stage=review_stage, recover=recover):
+                    state = fixture()
+                    state = w.record(state, 'passed', stage=review_stage,
+                                     evidence=['review archive'],
+                                     review_intake=True if external else None)
+                    original = dict(state['identity'])
+                    state['current_stage'] = 'cr-received'
+                    state['status'] = 'pending'
+                    measured = original
+                    if recover:
+                        state = w.retarget(state, updated)
+                        state['current_stage'] = 'cr-received'
+                        state = w.record(state, 'passed', evidence=['intake edits'],
+                                         pre_identity=original, route='verification')
+                        measured = updated
+                    calls = []
+
+                    def execute(stage, _, args):
+                        nonlocal measured
+                        calls.append(stage)
+                        if stage == 'cr-received':
+                            measured = updated
+                            return {'status': 'passed', 'evidence': ['intake edits'],
+                                    'route': 'verification'}
+                        return {'status': 'blocked', 'reason': 'fixture stops here'}
+
+                    result = w.run_loop(state, w.Invocation(auto=True), execute,
+                                        measure_identity=lambda *_: measured)
+                    self.assertEqual(result['identity'], updated)
+                    if external:
+                        self.assertEqual(calls, [] if recover else ['cr-received'])
+                        self.assertEqual(result['current_stage'], 'plan-craft')
+                        self.assertEqual(result['status'], 'awaiting-user')
+                        self.assertEqual(result['question']['route'], 'plan change')
+                        self.assertEqual(result['records'][-1]['route'], 'plan change')
+                        self.assertEqual(result['rounds'], 0)
+                    else:
+                        self.assertEqual(calls, ['verify'] if recover else ['cr-received', 'verify'])
+                        self.assertEqual(result['current_stage'], 'verify')
+                        self.assertEqual(result['rounds'], 1)
+
     def cli_fixture(self, root, state, *, project_changes=None, issue_changes=None):
         project = {'repository': state['repository'], 'base': state['base'],
             **state['identity'], 'workspace': state['workspace'], 'task_id': state['task_id'],

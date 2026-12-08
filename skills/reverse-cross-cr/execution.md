@@ -134,7 +134,11 @@
 
    This checks the private archive, dispositions, selected digest and clean pin, then
    performs read-only Git applicability checking. A recommendation to reject both
-   candidates blocks application. This check supplies evidence for the host's decision.
+   candidates blocks application. A `FINDINGS` verdict needs an intake disposition
+   for at least one finding on the selected candidate or both candidates. An unresolved
+   `ESCALATE` on either candidate stops application pending a host ruling. A discarded
+   candidate's findings remain in the proposal record and carry no source blocker.
+   This check supplies evidence for the host's decision.
 2. The trusted host applies only the reviewed bytes with the verified digest. Do so
    directly with hooks and fsmonitor disabled, without invoking model-supplied commands, Git's `--unsafe-paths`, or
    three-way conflict editing. Serialize the operation, bind it to the intake and

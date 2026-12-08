@@ -31,6 +31,33 @@ def fixture():
 
 
 class Primitives(unittest.TestCase):
+    def test_external_plan_round_including_zero_findings_runs_intake_before_implementation(self):
+        pending = fixture()
+        pending['current_stage'] = 'plan-review'
+        for recover in (False, True):
+            with self.subTest(recover=recover):
+                calls = []
+
+                def execute(stage, _, args):
+                    calls.append((stage, args))
+                    if stage == 'plan-review':
+                        return {'status': 'passed', 'evidence': ['archive: zero findings'],
+                                'review_intake': True}
+                    if stage == 'cr-received':
+                        return {'status': 'passed', 'evidence': ['Received R1: none'],
+                                'route': 'verification'}
+                    return {'status': 'blocked', 'reason': 'fixture stops at ' + stage}
+
+                state = (w.record(pending, 'passed', evidence=['restored external archive'],
+                                  review_intake=True) if recover else pending)
+                result = w.run_loop(state, w.Invocation(auto=True), execute,
+                                    measure_identity=lambda _, s: s['identity'])
+                expected = ['cr-received', 'implement'] if recover else [
+                    'plan-review', 'cr-received', 'implement']
+                self.assertEqual([stage for stage, _ in calls], expected)
+                self.assertTrue(all(args == ['--auto'] for _, args in calls))
+                self.assertEqual(result['current_stage'], 'implement')
+
     def cli_fixture(self, root, state, *, project_changes=None, issue_changes=None):
         project = {'repository': state['repository'], 'base': state['base'],
             **state['identity'], 'workspace': state['workspace'], 'task_id': state['task_id'],

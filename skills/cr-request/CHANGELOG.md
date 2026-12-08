@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.28] - 2026-12-08
+
+1. Validate and archive a pinned two-candidate comparison through the existing owner adapter. Count proposal reviews in the code-phase round budget.
+
 ## [0.0.27] - 2026-12-02
 
 1. The compact local result shows the readiness as `Readiness: **<state>** <mark>` with a green `✓` for `Ready`, an orange `✓` for `Ready with fixes` and a red `✗` for `Not ready`, printed in the math form as is. The draft contract of the CI chain is unchanged: the draft keeps `**Readiness:** <state>` and nothing else in the line, and multi-reviewer rows carry no mark (sentimony/agentic-workflow#64).

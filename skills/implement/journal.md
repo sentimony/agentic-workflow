@@ -23,9 +23,9 @@ Task <n>: pending | in progress | done | blocked - <evidence: command -> result>
 Ruling: <decision> - <reason> - <cost if wrong>
 Deferred: <item> - <owner or place>
 Verify: <verdict> <full|compact> tree <tree SHA> context <sha256:hex|none> <YYYY-MM-DD HH:MM> [working|scoped <paths>]
-Review R<n>: <Summary line> tree <tree SHA> reviewer <model> mode <code|document|re-review>
-Finding R<n>-F<k>: <severity> <location> - <title>
-Received R<n>: <ID> <ACCEPT|REJECT|PARTIAL|DEFER|ESCALATE|OUTDATED>, ... Re-review: <needed|not needed>
+Review R<n>: <Summary line> tree <tree SHA> reviewer <model> mode <code|document|re-review|proposal>
+Finding <qualified ID>: <severity> <location> - <title>
+Received R<n>: <dispositions or none> Re-review: <needed|not needed>
 Round <loop> <n>: <cause>
 ```
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.21] - 2026-12-08
+
+1. Document qualified finding IDs, clean intake records and proposal rounds in the execution record.
+
 ## [0.0.20] - 2026-12-02
 
 1. The `Next step` lines are gone: an undecided spec, a spec change planning needs, and the no-plan handoff to `implement` are stated in words. The report section is a list of stop conditions and report content (spec checks first, then the pending-review condition before the execution choice) with no mapping to the next skill; the `agentic-workflow` transition table chooses the next stage. The plan template and the plan-structure test no longer expect the line.

@@ -54,7 +54,7 @@ written.
 - Number claims `C1`, `C2`, and so on before any check runs.
 - Sources, all of them when present: every `AC<n>` of the spec the plan names or the spec
   that hosts the record, every task of the plan with its `Produces` and `Covers` fields,
-  the `Task`, `Ruling`, and `Deferred` lines of the record, each finding of any review round that a
+  the `Task`, `Ruling`, and `Deferred` lines of the record, each finding of any source review round that a
   `Received` line marks `ACCEPT` or `PARTIAL`, and the words of the caller ("fixed the
   login redirect", "all tests pass").
 - The source tag in parentheses is `AC<n>`, `Task <n>`, `record`, `R<n>-F<k>` (or
@@ -131,7 +131,9 @@ each open blocker. What it leaves to this skill:
 - when the `cr-received` return block is in the conversation, every item of its
   `Blocking:` field other than `none` is a blocker too.
 
-Blockers come from every round. A review with an unknown tree cannot satisfy the
+Blockers come from source review rounds. Proposal findings are checked during candidate
+intake and selection. Verify the actual approved task, findings or claim the selected
+patch remedies. A review with an unknown tree cannot satisfy the
 current-tree gate. An unfavorable review with zero findings is an evidence gap requiring
 escalation, not a PASS. Whether a review of the implementation exists
 (SKILL.md, "Review state and stage transitions") is different: only a `Review` line with

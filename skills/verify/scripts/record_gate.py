@@ -20,12 +20,14 @@ VERIFY = re.compile(
     r"^Verify: (PASS|FAIL|INCOMPLETE|BLOCKED) (full|compact) tree ([0-9a-f]{40}|[0-9a-f]{64}) "
     r"(?:context (sha256:[0-9a-f]{64}|none) )?(\d{4}-\d{2}-\d{2} \d{2}:\d{2})"
     r"(?: (working|scoped .+))?$")
-REVIEW = re.compile(r"^Review R(\d+): .*\bmode (code|document|re-review)\s*$")
-FINDING = re.compile(r"^Finding (R\d+-F\d+): (Critical|Important|Minor)\b")
+REVIEW = re.compile(r"^Review R(\d+): .*\bmode (code|document|re-review|proposal)\s*$")
+FINDING_ID = r"R\d+-(?:[A-Za-z0-9_]+-)*F\d+"
+FINDING = re.compile(r"^Finding (" + FINDING_ID + r"): (Critical|Important|Minor)\b")
 RECEIVED = re.compile(r"^Received R(\d+): (.*)$")
-DISPOSITION = re.compile(r"\b((?:R\d+-)?F\d+) (ACCEPT|REJECT|PARTIAL|DEFER|ESCALATE|OUTDATED)\b")
+DISPOSITION = re.compile(r"\b(" + FINDING_ID + r"|F\d+) (ACCEPT|REJECT|PARTIAL|DEFER|ESCALATE|OUTDATED)\b")
 RE_REVIEW = re.compile(r"Re-review: (not needed|needed)\s*$")
-ESCALATION = re.compile(r"^Ruling: (R\d+-F\d+) escalation decided - ")
+ESCALATION = re.compile(r"^Ruling: (" + FINDING_ID + r") escalation decided - ")
+PROPOSAL_APPLIED = re.compile(r"^Ruling: proposal R[1-9][0-9]* applied - ")
 MARKERS = ("Ruling: plan revised after spec re-approval - ", "Ruling: spec re-approved - ")
 CLOSING = ("REJECT", "OUTDATED", "DEFER", "ACCEPT", "PARTIAL")
 
@@ -105,7 +107,7 @@ def parse(lines):
             m = REVIEW.match(line)
             if not m:
                 raise GateError("unparseable Review line: %r" % line)
-            events.append(("review", {"mode": m.group(2)}))
+            events.append(("review", {"round": "R" + m.group(1), "mode": m.group(2)}))
         elif line.startswith("Finding "):
             m = FINDING.match(line)
             if not m:
@@ -120,7 +122,7 @@ def parse(lines):
             for ident, word in DISPOSITION.findall(m.group(2)):
                 disp.append((ident if ident.startswith("R") else "%s-%s" % (rnd, ident), word))
             rr = RE_REVIEW.search(m.group(2))
-            events.append(("received", {"dispositions": disp,
+            events.append(("received", {"round": rnd, "dispositions": disp,
                                         "rereview": bool(rr and rr.group(1) == "needed")}))
         elif line.startswith("Ruling:"):
             events.append(("ruling", {"text": line}))
@@ -129,18 +131,29 @@ def parse(lines):
     return events
 
 
+def proposal_rounds(events):
+    comparisons = {d["round"] for k, d in events if k == "review" and d["mode"] == "proposal"}
+    if any(k == "review" and d["mode"] != "proposal" and d["round"] in comparisons
+           for k, d in events):
+        raise GateError("a review round cannot mix proposal and source evidence")
+    return comparisons
+
+
 def blockers(events, require_verified=False):
     """Open blockers. With require_verified, ACCEPT/PARTIAL close only before a later PASS."""
     findings, last = {}, {}
+    comparisons = proposal_rounds(events)
     for i, (kind, data) in enumerate(events):
         if kind == "finding":
             findings[data["id"]] = data["severity"]
-        elif kind == "received":
+        elif kind == "received" and data["round"] not in comparisons:
             for ident, word in data["dispositions"]:
                 last[ident] = (word, i)
     out = []
     ids = list(findings) + [k for k in last if k not in findings]
     for ident in ids:
+        if ident.split("-", 1)[0] in comparisons:
+            continue
         severity = findings.get(ident, "Important")
         word, at = last.get(ident, (None, -1))
         if word == "ESCALATE":
@@ -209,11 +222,18 @@ def gate(events, kind, tree, context, integrate):
     for b in blockers(events, require_verified=True):
         reasons.append("open-blocker:" + b["id"])
     last_received = None
+    comparisons = proposal_rounds(events)
     for i, (k, d) in enumerate(events):
-        if k == "received":
+        if k == "received" and d["round"] not in comparisons:
             last_received = (i, d)
     if last_received and last_received[1]["rereview"] and not any(
-            k == "review" for k, _ in events[last_received[0] + 1:]):
+            k == "review" and d["mode"] != "proposal" for k, d in events[last_received[0] + 1:]):
+        reasons.append("re-review-needed")
+    last_apply = next((i for i in range(len(events) - 1, -1, -1)
+                       if events[i][0] == "ruling" and PROPOSAL_APPLIED.match(events[i][1]["text"])), None)
+    if last_apply is not None and "re-review-needed" not in reasons and not any(
+            k == "review" and d["mode"] in ("code", "re-review")
+            for k, d in events[last_apply + 1:]):
         reasons.append("re-review-needed")
     return reasons
 

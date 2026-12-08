@@ -6,6 +6,11 @@ fixes or commits it checks immutable original evidence, finding dispositions and
 fields against that binding, and reports a separate post-fix identity for fresh verification.
 Ambiguous intake requests input before launch. The adapter grants no new permissions.
 
+An owner-validated proposal comparison takes the local decision-only intake path. Keep
+the exact candidate hashes and comparison round with the decision. Return its journal
+lines to the host without writing the record or the source. A completed clean round with
+no active findings returns `Received R<n>: none Re-review: not needed`.
+
 ## Repeat call
 
 Check this before step 1. A review counts as already resolved when all of these hold:

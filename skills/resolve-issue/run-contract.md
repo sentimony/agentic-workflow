@@ -10,6 +10,12 @@
    -> plan-review -> implement -> verify -> code-review -> cr-received -> review-verify.
    Review and intake are separate stages. Red checks return to implementation under
    the saved round budget. Clear intake records an explicit reason for skipping specify.
+   A trusted host selects the external option for a requested plan or code review
+   through the existing callback. A completed external plan review supplies
+   `review_intake: true` on its passed `plan-review` outcome and the complete
+   archive as evidence. The next stage is `cr-received`, including for zero findings.
+   Unchanged-plan intake resumes the implementation transition. Material plan or spec
+   changes retain their normal routes. Code review already transitions through intake.
 4. Manual mode completes a stage and waits. `approve_stage` authorizes that one named
    transition, without turning the rest automatic. Auto invokes permitted stages with
    `--auto`; an orchestrated stage returns to its owner instead of starting another stage.

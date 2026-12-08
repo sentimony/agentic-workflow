@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.3] - 2026-12-08
+
+1. Index external review as a selected alternative and proposal comparison as an optional fix path with decision-only intake.
+
 ## [0.0.2] - 2026-12-02
 
 1. The `description` is quoted: the unquoted value held `: ` inside a plain scalar, so the frontmatter was invalid YAML and a host could skip the skill. The text is unchanged.

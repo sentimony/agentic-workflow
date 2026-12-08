@@ -163,6 +163,9 @@ def validate_state(value):
             _identity(entry['pre_identity'])
         if 'route' in entry and (entry['stage'] != 'cr-received' or entry['route'] not in ROUTES):
             raise ValueError('Invalid stage route')
+        if 'review_intake' in entry and (entry['stage'] != 'plan-review'
+                or entry['status'] != 'passed' or entry['review_intake'] is not True):
+            raise ValueError('Invalid plan review intake marker')
         if 'origin_identity' in entry:
             _identity(entry['origin_identity'])
             if entry.get('equivalence') != 'same-content-tree' or entry['origin_identity']['tree'] != entry['identity']['tree']:
@@ -195,7 +198,8 @@ def validate_state(value):
     return value
 
 
-def record(state, status, *, evidence=None, reason=None, stage=None, pre_identity=None, route=None):
+def record(state, status, *, evidence=None, reason=None, stage=None, pre_identity=None, route=None,
+           review_intake=None):
     validate_state(state)
     if route is not None and route not in ROUTES:
         raise ValueError('Unknown cr-received route')
@@ -213,6 +217,8 @@ def record(state, status, *, evidence=None, reason=None, stage=None, pre_identit
         result['records'][-1]['pre_identity'] = dict(_identity(pre_identity))
     if route is not None:
         result['records'][-1]['route'] = route
+    if review_intake is not None:
+        result['records'][-1]['review_intake'] = review_intake
     result['status'] = status
     validate_state(result)
     return result
@@ -249,6 +255,12 @@ def _next(state):
         return None
     if stage == 'intake' and state['requirements_clear']:
         return 'plan-craft'
+    if stage in ('plan-review', 'cr-received'):
+        last = next((entry for entry in reversed(state['records'])
+                     if entry['stage'] in ('plan-review', 'code-review') and entry['valid']
+                     and entry['status'] == 'passed'), None)
+        if last and last.get('review_intake'):
+            return 'cr-received' if stage == 'plan-review' else 'implement'
     return STAGES[STAGES.index(stage) + 1]
 
 
@@ -535,6 +547,9 @@ def run_loop(state, invocation, execute, *, consult=None, host_family='codex',
         route = outcome.get('route')
         if 'route' in outcome and (stage != 'cr-received' or route not in ROUTES):
             raise ValueError('Invalid stage route: only a cr-received outcome may carry verification, spec change or plan change')
+        if 'review_intake' in outcome and (stage != 'plan-review'
+                or outcome['status'] != 'passed' or outcome['review_intake'] is not True):
+            raise ValueError('Invalid plan review intake marker')
         post_identity = dict(_identity(measure_identity(stage, copy.deepcopy(result)))) if measure_identity is not None else pre_identity
         if (effect == 'read-only' and post_identity != pre_identity or
                 effect == 'bookkeeping' and post_identity['tree'] != pre_identity['tree']):
@@ -562,7 +577,7 @@ def run_loop(state, invocation, execute, *, consult=None, host_family='codex',
                 'evidence':outcome.get('evidence', []), 'options':['Approve','Revise']})
         result = record(result, outcome['status'], evidence=outcome.get('evidence'),
             reason=outcome.get('reason'), pre_identity=pre_identity if writing else None,
-            route=route)
+            route=route, review_intake=outcome.get('review_intake'))
         if outcome['status'] == 'blocked':
             result['blockers'] = [_text(outcome.get('reason'), 'block reason')]
             return save(result)

@@ -189,9 +189,9 @@ Task <n>: pending | in progress | done | blocked - <evidence: command -> result>
 Ruling: <decision> - <reason> - <cost if wrong>
 Deferred: <item> - <owner or place>
 Verify: <verdict> <full|compact> tree <tree SHA> <YYYY-MM-DD HH:MM> [working]
-Review R<n>: <Summary line> tree <tree SHA> reviewer <model> mode <code|document|re-review>
-Finding R<n>-F<k>: <severity> <location> - <title>
-Received R<n>: <ID> <ACCEPT|REJECT|PARTIAL|DEFER|ESCALATE|OUTDATED>, ... Re-review: <needed|not needed>
+Review R<n>: <Summary line> tree <tree SHA> reviewer <model> mode <code|document|re-review|proposal>
+Finding <qualified ID>: <severity> <location> - <title>
+Received R<n>: <dispositions or none> Re-review: <needed|not needed>
 Round <loop> <n>: <cause>
 ```
 
@@ -213,8 +213,14 @@ Ruling: plan revised after spec re-approval - <spec path>
 | `plan-craft` | `Base: unset`, `Task <n>: pending` (placeholders of a new plan, new tasks of a revision); on a revision after spec re-approval, `Ruling: plan revised after spec re-approval - <spec path>` before the delta tasks; `Ruling: R<n>-F<k> superseded by ...` |
 | `implement` | `Base`, `Root`, `Branch`, `Commits`, `Initial dirty state`, `Task`, `Ruling` (`<choice> over <alternative>`, `superseded by`, others), `Deferred`; as orchestrator, a subagent's `Verify` line verbatim; with no plan, the spec's record starting with `Branch` |
 | `verify` | `Verify` (ending in `working` on uncommitted own work); with no plan, the spec's record starting with `Branch`; with no plan and no spec, no file |
-| `cr-request` | `Review`, `Finding` |
+| `cr-request`, `cross-cr` | `Review`, `Finding` |
+| `reverse-cross-cr` | proposal `Review` and `Finding`, one `Ruling` per candidate |
 | `cr-received` | `Received`, `Ruling` (`superseded by`, `escalation decided`, others), `Deferred` |
 | `finalize` | `Ruling: no review - <user's reason> - <cost if wrong>` |
 | a skill that starts a round past the limit (`verify`, `cr-request`, the delegated-session launcher) | `Ruling: round R<n> started by the user past the limit - ...` |
 | any skill with a loop | `Round` |
+
+Use `R<n>-F<k>` or `R<n>-<reviewer>-F<k>` for source findings and
+`R<n>-<A|B|both>-F<k>` for candidate findings. Each disposition is an ID followed by
+`ACCEPT`, `REJECT`, `PARTIAL`, `DEFER`, `ESCALATE` or `OUTDATED`. Proposal evidence
+shares the code-phase round budget but does not meet a source review gate.

@@ -3,6 +3,8 @@ import re
 import unittest
 from pathlib import Path
 
+from delegation_fixtures import DelegationFixtures
+
 SKILLS = Path(__file__).resolve().parent.parent / 'skills'
 ENTRY = ('resolve-issue', 'resolve-pr', 'resolve-ci', 'resume-task')
 # Skills whose Security Model must deny own push, merge or forge writes.

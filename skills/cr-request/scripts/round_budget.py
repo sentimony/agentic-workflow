@@ -12,9 +12,10 @@ import re
 import sys
 
 DEFAULT_LIMIT = 3
-REVIEW = re.compile(r'^Review R(\d+):.*\bmode (code|document|re-review)\b')
+REVIEW = re.compile(r'^Review R(\d+):.*\bmode (code|document|re-review|proposal)\s*$')
 ROUND = re.compile(r'^Round review (\d+):\s*(?:(document|code)\b)?')
 PAST_LIMIT = re.compile(r'^Ruling: round R(\d+) started by the user past the limit\b')
+ORIGIN = re.compile(r'^Ruling: review R(\d+) origin (automatic|user-started|external)\b')
 BOTH = 'both'
 
 
@@ -29,7 +30,8 @@ def phase(lines, i):
     for k, line in enumerate(lines[:i + 1]):
         m = REVIEW.match(line)
         if m:
-            last = last if m.group(2) == 're-review' else m.group(2)
+            if m.group(2) != 're-review':
+                last = 'code' if m.group(2) == 'proposal' else m.group(2)
             if k == i:
                 return last
             continue
@@ -42,12 +44,13 @@ def phase(lines, i):
 def _rounds(lines):
     """Yield (phase, user_started) for every `Round review` line, in order."""
     lines = _clean(lines)
+    origins = {m.group(1): m.group(2) for line in lines if (m := ORIGIN.match(line))}
     pending = False
     for i, line in enumerate(lines):
         if PAST_LIMIT.match(line):
             pending = True
-        elif ROUND.match(line):
-            yield phase(lines, i), pending
+        elif (entry := ROUND.match(line)):
+            yield phase(lines, i), pending or origins.get(entry.group(1)) in ('user-started', 'external')
             pending = False
 
 

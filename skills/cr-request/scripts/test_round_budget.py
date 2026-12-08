@@ -20,6 +20,16 @@ def rnd(n, cause='x', ph=None):
 
 
 class Scenarios(unittest.TestCase):
+    def test_proposals_consume_one_code_round_and_keep_global_ids(self):
+        lines = [review(1, 'document'), rnd(1), review(2, 'proposal'), rnd(2)]
+        self.assertEqual(rb.count(lines), {'document': 1, 'code': 1})
+        self.assertEqual(rb.next_review_id(lines), 'R3')
+        self.assertFalse(rb.allowed(lines, explicit_limit=2)['code']['automatic_allowed'])
+        lines.extend([review(3, 'proposal'), rnd(3, ph='code'),
+                      'Ruling: review R3 origin user-started - explicitly selected'])
+        self.assertEqual(rb.count(lines), {'document': 1, 'code': 1})
+        self.assertEqual(rb.next_review_id(lines), 'R4')
+
     def test_1_code_review_after_two_document_rounds_is_round_one_of_three(self):
         lines = [review(1, 'document'), rnd(1, ph='document'), review(2, 'document'), rnd(2, ph='document'),
                  review(3, 'code'), rnd(3, ph='code')]

@@ -3,6 +3,10 @@
 The historical entries below were reconstructed from annotated release tags and
 Git commit subjects. Skill changelogs retain the detailed skill history.
 
+## [0.0.38] - 2026-12-07
+
+1. finalize 0.0.19: `squash` passes the PR title and body to the merge explicitly (`--subject`, `--body-file`), so the PR description becomes the squash commit body; `pr-body.md` writes the body for that use (#71).
+
 ## [0.0.37] - 2026-12-02
 
 1. agentic-workflow 0.0.2: the `description` is quoted, so the frontmatter parses as YAML; in 0.0.36 a host could skip the skill. The text is unchanged.

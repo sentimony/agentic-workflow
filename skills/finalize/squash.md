@@ -23,7 +23,8 @@ only after the user chose `squash` in this conversation.
    DIRTY/BEHIND before waiting; bounded UNKNOWN polling shares the finite deadline.
    Merge the base only within current authority, then recheck the new target.
    Confirm the PR title and body describe the whole branch
-   ([pr-body.md](pr-body.md)): the squash commit takes the PR title as its subject.
+   ([pr-body.md](pr-body.md)): the merge passes the PR title as the squash subject and the
+   PR body as the squash commit body.
 3. Read the effective policy for the base from authoritative branch protection and
    applicable rulesets. Record the source and evidence that coverage is complete.
    Denied access, an ambiguous 404, errors, hidden rules, or partial enumeration give
@@ -163,8 +164,24 @@ merge fail instead of merging unverified commits. The option takes the full obje
 ```sh
 : "${verified_head:?full SHA from the accepted verification target}"
 test "$(git rev-parse HEAD)" = "$verified_head" &&
-gh pr merge <pr> --squash --match-head-commit "$verified_head"
+gh pr merge <pr> --squash --match-head-commit "$verified_head" \
+  --subject "<title>" --body-file <file>
 ```
+
+Pass the squash message explicitly. On GitHub the body of a squash commit follows the
+repository setting `squash_merge_commit_message`; with the default `COMMIT_MESSAGES` it is
+the concatenated messages of every branch commit (intermediate steps, reverted decisions,
+fixups) and the PR description never reaches `git log`. Right before the merge, read the
+PR once and write the exact text to a file outside the repository:
+
+```sh
+gh pr view <pr> --json title,body --jq .title      # the <title>, at most 72 characters
+gh pr view <pr> --json title,body --jq .body > <file>
+```
+
+The title and body come from the same read as the confirmation in step 2 of the
+recipe; a body edited after that read needs a new read. When the PR body has
+`Closes #<n>` lines, the squash commit keeps them.
 
 Immediately before either merge command, run the merge boundary guard with the
 accepted full head/base and a fresh observation. A changed head/base requires the
@@ -183,7 +200,8 @@ the merge") and `mergeStateStatus` does not explain it, get the reason from the 
 merge request through the REST API, pinned to the same head:
 
 ```sh
-gh api -X PUT repos/<owner>/<repo>/pulls/<pr>/merge -f merge_method=squash -f sha="$verified_head"
+gh api -X PUT repos/<owner>/<repo>/pulls/<pr>/merge -f merge_method=squash -f sha="$verified_head" \
+  -f commit_title="<title>" -F commit_message=@<file>
 ```
 
 This is the merge the user already authorized, not a bypass: it uses no admin rights,

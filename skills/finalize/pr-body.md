@@ -15,10 +15,16 @@ Used by the `pr` option and by [After every push](#after-every-push).
   The range is the PR's own, against the remote base: the local base may be ahead of it,
   as on the work-on-base path, where `<base>..HEAD` misses the work.
 
-- On a squash merge the title becomes the commit subject on the base, so write it as
-  that subject.
+- On a squash merge `finalize` passes the title as the commit subject on the base, so write
+  it as that subject.
 
 ## Body
+
+The body becomes the squash commit body: `finalize` passes it to the merge explicitly
+(`gh pr merge --body-file`), whatever the repository's `squash_merge_commit_message` says.
+Write it for `git log`: the final state of the change, the reasons and the risks, with no
+intermediate steps, reverted decisions or review history. The merge-time sections
+(`Verification`, `Rulings`, `Deferred`) stay short and come last.
 
 Sections in this order. Leave a section in place with `none` rather than dropping it.
 A PR whose base is the branch of another open PR starts with the line `Stacked on #<n>`,

@@ -255,6 +255,18 @@ def _latest_passed_review(state, *, valid_only):
                  and (entry['valid'] or not valid_only) and entry['status'] == 'passed'), None)
 
 
+def _external_plan_intake(state, before):
+    if state['current_stage'] != 'cr-received':
+        return False
+    # Retargeting can invalidate the old review while preserving its identity for intake routing.
+    current = state['identity']
+    review = _latest_passed_review(state, valid_only=(before == current))
+    return bool(review and review.get('review_intake') and (
+        review['identity'] == before or
+        (review['valid'] and review['identity'] == current and before['tree'] == current['tree'])
+    ))
+
+
 def _next(state):
     stage = state['current_stage']
     if stage == 'delivery':
@@ -422,11 +434,15 @@ def answer_question(state, answer):
     return result
 
 
+def _last_stage_record(state):
+    return next((entry for entry in reversed(state['records'])
+                 if entry['stage'] == state['current_stage']), None)
+
+
 def _terminal_record(state):
-    records = [r for r in state['records'] if r['stage'] == state['current_stage']]
-    if not records:
+    entry = _last_stage_record(state)
+    if entry is None:
         raise ValueError('Terminal status has no reconciled stage record')
-    entry = records[-1]
     if (entry['status'] != state['status'] or not entry['valid'] or
             entry['identity'] != state['identity'] or not entry['evidence']):
         raise ValueError('Reconciled stage evidence is stale or incomplete')
@@ -448,6 +464,16 @@ def _route_stop(state, entry):
     return result
 
 
+def _block_external_plan_intake(state, entry):
+    state['status'] = 'blocked'
+    state['blockers'] = [
+        f"External plan review intake {entry['status']}. Complete intake before implementation."]
+    reason = entry.get('reason')
+    if isinstance(reason, str) and reason.strip():
+        state['blockers'].append(reason)
+    return state
+
+
 def _advance(state, invocation, entry):
     result = copy.deepcopy(state)
     stage = result['current_stage']
@@ -456,10 +482,11 @@ def _advance(state, invocation, entry):
                         reason='Trusted issue intake confirms clear approved requirements')
     before = entry.get('pre_identity', result['identity'])
     if stage == 'cr-received' and before['tree'] != result['identity']['tree']:
-        # Retargeting invalidates the old review as evidence but preserves its intake source.
-        review = _latest_passed_review(result, valid_only=False)
-        if review and review.get('review_intake') and review['identity'] == before:
+        if _external_plan_intake(result, before):
             intake = _terminal_record(result)
+            reported = intake.get('route', 'no route')
+            intake['evidence'].append(
+                f'Intake returned {reported}. The measured plan change requires plan change routing.')
             intake['route'] = 'plan change'
             return _route_stop(result, intake)
         result['current_stage'] = 'verify'
@@ -537,6 +564,11 @@ def run_loop(state, invocation, execute, *, consult=None, host_family='codex',
                 result['status'] = 'blocked'
                 result['blockers'] = ['Current target changed outside this stage; explicitly retarget before continuing']
                 return save(result)
+        if stage == 'cr-received' and result['status'] in ('failed', 'skipped'):
+            prior = _last_stage_record(result)
+            before = (prior or {}).get('pre_identity', result['identity'])
+            if _external_plan_intake(result, before):
+                return save(_block_external_plan_intake(result, _terminal_record(result)))
         if result['status'] in ('passed', 'skipped'):
             entry = _terminal_record(result)
             if stage == 'cr-received' and entry['status'] == 'passed' and entry.get('route') in ROUTE_STAGES:
@@ -593,6 +625,8 @@ def run_loop(state, invocation, execute, *, consult=None, host_family='codex',
             result['blockers'] = [_text(outcome.get('reason'), 'block reason')]
             return save(result)
         if outcome['status'] == 'failed':
+            if _external_plan_intake(result, pre_identity):
+                return save(_block_external_plan_intake(result, result['records'][-1]))
             result['rounds'] += 1
             if not invocation.auto:
                 result['status'] = 'awaiting-user'

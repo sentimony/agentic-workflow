@@ -14,10 +14,14 @@
    through the existing callback. A completed external plan review supplies
    `review_intake: true` on its passed `plan-review` outcome and the complete
    archive as evidence. The next stage is `cr-received`, including for zero findings.
-   Unchanged-plan intake resumes the implementation transition. If intake changes the
+   An unchanged plan resumes the implementation transition after intake passes on the
+   measured current tree. Failed and reconciled skipped plan intake stop at intake
+   without using a code round. Unavailable and incomplete intake remain blocked until
+   the host recovers evidence or runs an authorized retry. If passed intake changes the
    measured plan tree, the host records `plan change` and stops at the planning
    transition, including when a live or reconciled intake returns `verification`.
-   An explicit spec-change route retains its normal behavior. Code review already
+   The evidence retains the reported route when the host changes it. An explicit
+   spec-change route retains its normal behavior. Code review already
    transitions through intake.
 4. Manual mode completes a stage and waits. `approve_stage` authorizes that one named
    transition, without turning the rest automatic. Auto invokes permitted stages with

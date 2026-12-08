@@ -4,6 +4,8 @@
 
 1. Route selected external plan reviews through intake, including zero findings, before
    continuing implementation. Changed plan trees go back to planning after user approval.
+2. Keep failed and reconciled skipped external plan intake at the intake gate without
+   consuming a code round. Retain the reported route when normalizing a changed plan.
 
 ## [0.0.6] - 2026-12-02
 

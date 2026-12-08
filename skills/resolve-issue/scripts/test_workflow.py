@@ -31,6 +31,88 @@ def fixture():
 
 
 class Primitives(unittest.TestCase):
+    def external_plan_intake(self):
+        state = w.record(fixture(), 'passed', stage='plan-review',
+                         evidence=['external plan archive'], review_intake=True)
+        state['current_stage'] = 'cr-received'
+        state['status'] = 'pending'
+        return state
+
+    def test_failed_external_plan_intake_stops_live_without_spending_code_rounds(self):
+        state = self.external_plan_intake()
+        calls = []
+
+        def execute(stage, _, args):
+            calls.append(stage)
+            if stage == 'cr-received':
+                return {'status': 'failed', 'evidence': ['intake archive could not be checked'],
+                        'reason': 'Incomplete intake', 'route': 'verification'}
+            return {'status': 'blocked', 'reason': 'fixture stops here'}
+
+        result = w.run_loop(state, w.Invocation(auto=True), execute,
+                            measure_identity=lambda _, s: s['identity'])
+        self.assertEqual(calls, ['cr-received'])
+        self.assertEqual((result['current_stage'], result['status'], result['rounds']),
+                         ('cr-received', 'blocked', 0))
+        self.assertEqual(result['records'][-1]['status'], 'failed')
+        self.assertIn('Incomplete intake', result['blockers'])
+
+    def test_recovered_external_plan_intake_needs_a_passed_record(self):
+        for status in ('failed', 'skipped'):
+            for target in (None, {'head': 'c' * 40, 'tree': TREE}, {'head': 'c' * 40, 'tree': 'd' * 40}):
+                with self.subTest(status=status, target=target):
+                    state = self.external_plan_intake()
+                    before = dict(state['identity'])
+                    if target is not None:
+                        state = w.retarget(state, target)
+                        state['current_stage'] = 'cr-received'
+                    state = w.record(state, status, evidence=['reconciled outcome'],
+                                     reason='No valid intake', pre_identity=before)
+                    calls = []
+
+                    def execute(stage, _, args):
+                        calls.append(stage)
+                        return {'status': 'blocked', 'reason': 'fixture stops here'}
+
+                    result = w.run_loop(state, w.Invocation(auto=True), execute,
+                                        measure_identity=lambda _, s: s['identity'])
+                    self.assertEqual(calls, [])
+                    self.assertEqual((result['current_stage'], result['status'], result['rounds']),
+                                     ('cr-received', 'blocked', 0))
+                    self.assertEqual(result['records'][-1]['status'], status)
+
+    def test_external_plan_intake_keeps_existing_stop_and_invalid_outcome_checks(self):
+        state = self.external_plan_intake()
+        for invalid_status in ('skipped', 'UNAVAILABLE', 'INCOMPLETE'):
+            with self.subTest(status=invalid_status), self.assertRaisesRegex(ValueError, 'Invalid stage outcome'):
+                w.run_loop(state, w.Invocation(auto=True), lambda *_: {'status': invalid_status},
+                           measure_identity=lambda _, s: s['identity'])
+        for status in ('blocked', 'awaiting-user'):
+            with self.subTest(status=status):
+                outcome = {'status': status, 'reason': 'Intake unavailable',
+                           'question': 'Can the intake evidence be restored?'}
+                result = w.run_loop(state, w.Invocation(auto=True, delegated=True),
+                                    lambda *_: outcome, measure_identity=lambda _, s: s['identity'])
+                self.assertEqual((result['current_stage'], result['status'], result['rounds']),
+                                 ('cr-received', status, 0))
+
+    def test_failed_source_review_intake_still_spends_a_code_round_and_falls_back(self):
+        state = w.record(fixture(), 'passed', stage='code-review', evidence=['source review archive'])
+        state['current_stage'] = 'cr-received'
+        state['status'] = 'pending'
+        calls = []
+
+        def execute(stage, _, args):
+            calls.append(stage)
+            if stage == 'cr-received':
+                return {'status': 'failed', 'evidence': ['fix incomplete']}
+            return {'status': 'blocked', 'reason': 'fixture stops here'}
+
+        result = w.run_loop(state, w.Invocation(auto=True), execute,
+                            measure_identity=lambda _, s: s['identity'])
+        self.assertEqual(calls, ['cr-received', 'implement'])
+        self.assertEqual((result['current_stage'], result['rounds']), ('implement', 1))
+
     def test_external_plan_round_including_zero_findings_runs_intake_before_implementation(self):
         pending = fixture()
         pending['current_stage'] = 'plan-review'
@@ -97,6 +179,7 @@ class Primitives(unittest.TestCase):
                         self.assertEqual(result['status'], 'awaiting-user')
                         self.assertEqual(result['question']['route'], 'plan change')
                         self.assertEqual(result['records'][-1]['route'], 'plan change')
+                        self.assertIn('Intake returned verification.', result['records'][-1]['evidence'][-1])
                         self.assertEqual(result['rounds'], 0)
                     else:
                         self.assertEqual(calls, ['verify'] if recover else ['cr-received', 'verify'])

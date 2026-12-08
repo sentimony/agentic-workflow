@@ -111,3 +111,11 @@
     `target_identity`, and `result.artifacts.output` = `<artifact_root>/<run-id>/review.md`;
     without it `intake` refuses. `payload.context` from `prepare` is the standard brief
     only: the host appends the task text after it (see Standalone delegation in `SKILL.md`).
+18. Proposal comparison. The trusted host may set `owner_context.proposal_comparison`
+    to an object with `round` (an `R<n>` ID), `A` and `B` (full patch SHA-256 digests).
+    Supply the clean committed base identity with its full HEAD equal to `base`.
+    The host screens both patches and appends their complete bytes to the assignment.
+    The adapter requires the named proposal round, verdicts for exactly those two digests, a recommendation, and
+    candidate-qualified finding IDs. The generic owner report and freshness rules still
+    apply. The archive is advisory proposal evidence. Its findings go through local
+    decision-only intake. The execution adapter declines such an archive.

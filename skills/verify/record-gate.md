@@ -26,6 +26,10 @@ disposition of an ID wins. `ACCEPT` and `PARTIAL` close a blocker here because `
 proves the fix as a claim. The freshness of GitHub evidence for `DEFER` is not read:
 `verify` and `finalize` keep that check.
 
+Findings from multiple reviewers can carry a reviewer-qualified ID. A finding bound
+to `Review R<n>: ... mode proposal` describes candidate bytes and is considered at
+selection. It does not become a blocker on the actual source tree.
+
 ## Gate
 
 `--gate` prints `{"ok": bool, "reasons": [...]}` for `merge`, `squash`, and a ready `pr`
@@ -39,6 +43,12 @@ review never counts) after the last re-approval marker (`Ruling: plan revised af
 re-approval - ...` in a plan, `Ruling: spec re-approved - ...` in a spec record), else
 after the plan's last `Base` line, or anywhere in a spec record. `Ruling: no review - ...`
 after the same boundary counts in its place. `--integrate pr` does not need it.
+Proposal reviews never count as code review or close a pending re-review. Proposal
+intake cannot clear an earlier code-review re-review requirement.
+A `Ruling: proposal R<n> applied - ...` line requires a subsequent source code review
+or source re-review whose full recorded tree fingerprint matches the current measured
+tree. The `Review` line uses `tree <fingerprint> reviewer <model-id> mode <mode>`
+with one model ID token for that reviewer.
 
 ## Refusal codes
 
@@ -53,5 +63,5 @@ after the same boundary counts in its place. `--integrate pr` does not need it.
 | `context-missing` | its line has no `context` (written before this format) |
 | `context-mismatch` | its digest differs from the current digest |
 | `no-code-review` | `merge` or `squash` without a code review or `Ruling: no review` |
-| `re-review-needed` | the latest `Re-review: needed` has no later `Review` |
+| `re-review-needed` | the latest source re-review requirement or applied proposal lacks the applicable later source review |
 | `open-blocker:<id>` | a blocker is open (one code per ID) |

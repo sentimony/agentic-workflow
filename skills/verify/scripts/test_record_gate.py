@@ -47,6 +47,37 @@ class Case(unittest.TestCase):
 
 
 class GateTest(Case):
+    def test_proposal_receipt_cannot_satisfy_code_or_pending_rereview(self):
+        candidate = f'Review R2: Candidate comparison tree {TREE} reviewer m mode proposal'
+        finding = 'Finding R2-A-F1: Critical proposal.py:1 - candidate defect'
+        received = 'Received R2: R2-A-F1 ESCALATE, R1-codex-F1 REJECT Re-review: not needed'
+        self.assertEqual(self.gate([BASE, candidate, finding, received, VERIFY]), ['no-code-review'])
+        self.assertEqual(self.gate([BASE, CODE, candidate, finding, received, VERIFY]), [])
+        open_source = 'Finding R1-codex-F1: Important source.py:1 - defect'
+        self.assertEqual(
+            self.gate([BASE, CODE, open_source, 'Received R1: none Re-review: needed',
+                       candidate, finding, received, VERIFY]),
+            ['open-blocker:R1-codex-F1', 're-review-needed'])
+        with self.assertRaisesRegex(record_gate.GateError, 'cannot mix'):
+            self.gate([BASE, CODE, candidate.replace('R2', 'R1'), VERIFY])
+        applied = 'Ruling: proposal R2 applied - A and digest'
+        records = [BASE, CODE, candidate, finding, received, applied, VERIFY]
+        self.assertEqual(self.gate(records), ['re-review-needed'])
+        self.assertEqual(self.gate(records + [CODE.replace('R1', 'R3')]), [])
+
+    def test_applied_proposal_requires_source_review_on_the_measured_tree(self):
+        applied = 'Ruling: proposal R2 applied - A and digest'
+        records = [BASE, CODE, applied, VERIFY]
+        for mode in ('code', 're-review'):
+            for reviewed_tree in (OTHER_TREE, TREE[:-1], '', TREE + 'extra'):
+                with self.subTest(mode=mode, reviewed_tree=reviewed_tree):
+                    row = (f'Review R3: Earlier fingerprint {TREE} '
+                           f'tree {reviewed_tree} reviewer model mode {mode}')
+                    self.assertEqual(self.gate(records + [row]), ['re-review-needed'])
+            current = f'Review R3: Clean tree {TREE} reviewer model mode {mode}'
+            self.assertEqual(self.gate(records + [current]), [])
+        self.assertEqual(self.gate([BASE, VERIFY, 'Review R1: Legacy reviewer model mode code']), [])
+
     def test_clean_pass(self):
         self.assertEqual(self.gate([BASE, VERIFY, CODE]), [])
 

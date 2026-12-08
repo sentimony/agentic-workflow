@@ -366,6 +366,67 @@ def validate_review(text, identity):
     return {'finding_ids': ids, 'counts': counts}
 
 
+def comparison_contract(context, identity):
+    """Return trusted comparison inputs, separate from provider text."""
+    if 'proposal_comparison' not in context:
+        return None
+    comparison = context['proposal_comparison']
+    if (not isinstance(comparison, dict) or set(comparison) != {'round', 'A', 'B'}
+            or not isinstance(comparison['round'], str)
+            or not re.fullmatch(r'R[1-9][0-9]*', comparison['round'])
+            or any(not isinstance(comparison[key], str)
+                   or not re.fullmatch(r'[0-9a-f]{64}', comparison[key]) for key in ('A', 'B'))):
+        raise ValueError('invalid trusted proposal comparison')
+    if (identity.get('document') or identity.get('boundary') != 'committed-tree'
+            or identity.get('base') != identity['head']
+            or context.get('embed_diff') or context.get('previous_tree') or context.get('exclude')
+            or context.get('review_mode', 'implementation') != 'implementation'):
+        raise ValueError('proposal comparison requires its clean pinned implementation base')
+    repo = identity['repository']
+    if (_git(repo, 'rev-parse', 'HEAD').strip().decode('ascii') != identity['head']
+            or _git(repo, '-c', 'core.fsmonitor=false', 'status', '--porcelain=v1', '-z',
+                    '--untracked-files=all', '--ignore-submodules=none')):
+        raise ValueError('proposal comparison base moved or became dirty')
+    tags = _git(repo, 'ls-files', '-v', '-z').split(b'\0')
+    if any(tag.startswith(b'S ') or tag[:1].islower() for tag in tags):
+        raise ValueError('proposal comparison cannot use a hidden index entry')
+    return comparison
+
+
+def comparison_brief(comparison):
+    return f"""
+
+Proposal comparison ({comparison['round']}): The identity above is the clean base.
+Review the two supplied patch bodies against that same base and the authorized fix.
+Do not review the existing base as an implementation or apply either patch.
+Keep the standard owner report. Add these lines:
+Proposal round: {comparison['round']}
+Candidate A: {comparison['A']} <PASS|FINDINGS|UNASSESSED> - <reason>
+Candidate B: {comparison['B']} <PASS|FINDINGS|UNASSESSED> - <reason>
+Recommendation: <A|B|combine|reject> - <reason>
+Use {comparison['round']}-A-F<n>, {comparison['round']}-B-F<n>, or
+{comparison['round']}-both-F<n> for findings and cite exact candidate patch locations.
+Flag public-contract, approved-spec or plan drift as a finding. Candidate checks are
+caller-provided evidence until independently checked. The recommendation is advisory.
+"""
+
+
+def validate_comparison(output, comparison, finding_ids):
+    if re.findall(r'(?m)^Proposal round: (.*)$', output) != [comparison['round']]:
+        raise ValueError('proposal report does not identify its trusted round')
+    for key in ('A', 'B'):
+        rows = re.findall(rf'(?m)^Candidate {key}:[ \t]*(.*)$', output)
+        if len(rows) != 1 or not re.fullmatch(
+                rf"{comparison[key]} (?:PASS|FINDINGS|UNASSESSED) - \S.*", rows[0]):
+            raise ValueError('missing or mismatched proposal verdict for candidate ' + key)
+    rows = re.findall(r'(?m)^Recommendation:[ \t]*(.*)$', output)
+    if len(rows) != 1 or not re.fullmatch(r'(?:A|B|combine|reject) - \S.*', rows[0]):
+        raise ValueError('missing or invalid proposal recommendation')
+    if any(not re.fullmatch(rf"{comparison['round']}-(?:A|B|both)-F[1-9][0-9]*", key)
+           for key in finding_ids):
+        raise ValueError('proposal finding must name its review round and candidate')
+
+
 def select_review_intake(records, task_id, review_path=None, identity=None):
     if not isinstance(records, list) or not isinstance(task_id, str) or not task_id:
         raise ValueError('clarify review intake: current task and review records required')
@@ -388,7 +449,10 @@ def select_review_intake(records, task_id, review_path=None, identity=None):
     if sidecar != saved:
         raise ValueError('stale review: identity sidecar mismatch')
     check_identity(saved)
-    validate_review(path.read_text('utf-8'), saved)
+    output = path.read_text('utf-8')
+    validate_review(output, saved)
+    if re.search(r'(?m)^Candidate [AB]:', output):
+        raise ValueError('proposal comparison requires local decision-only intake')
     return chosen
 
 
@@ -734,11 +798,14 @@ def handle(request, stage, with_metrics=False):
         raise ValueError('owner review adapter serves role ' + own_role + ' only')
     identity = request.get('target_identity')
     exclude = _host_exclude(identity, context) if role == 'review' else []
+    comparison = None
     if stage == 'prepare' or role == 'review':
         try:
             if role == 'review':
                 _check_target_mode(context, identity)
             check_identity(identity, exclude)
+            if role == 'review':
+                comparison = comparison_contract(context, identity)
         except ValueError as exc:
             if stage == 'prepare':
                 return dict(expected, payload=_stop('BLOCKED', str(exc)))
@@ -759,6 +826,8 @@ def handle(request, stage, with_metrics=False):
             standard = standard_sections(mode)
             built = None
             body = standard + '\n\nCurrent target identity:\n' + json.dumps(identity, sort_keys=True)
+            if comparison:
+                body += comparison_brief(comparison)
             for path in exclude:
                 body += ('\nExcluded by the host (untracked, not part of the change; '
                          'coverage gap, do not read): ' + _label(path))
@@ -791,6 +860,8 @@ def handle(request, stage, with_metrics=False):
         result = _result(request, payload)
         if role == 'review':
             checked = validate_review(result['output'], identity)
+            if comparison:
+                validate_comparison(result['output'], comparison, checked['finding_ids'])
             response = dict(accepted=True, **checked, identity=identity)
             if stage == 'intake':
                 response['review_path'] = _review_artifact(request, context, result)

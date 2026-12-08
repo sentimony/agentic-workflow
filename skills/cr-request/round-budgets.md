@@ -18,6 +18,8 @@ plan and then a review of the implementation; they are counted apart.
    the first document review, say how many rounds that leaves for the code review.
 6. Permissions to call APIs, touch data or act outside the repository stay as they are in
    every phase.
+7. A `Review R<n>: ... mode proposal` line reserves a normal review ID and belongs to
+   the code phase. The complete candidate comparison and its intake share one round.
 
 ## Scenarios
 

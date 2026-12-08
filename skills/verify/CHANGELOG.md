@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.19] - 2026-12-08
+
+1. Recognize proposal journal records without granting source review or re-review
+   credit. Require later source review on the measured tree after application.
+   Track reviewer-qualified source finding IDs.
+
 ## [0.0.18] - 2026-12-02
 
 1. The `Next step` section is replaced by "Review state and stage transitions": the result states the verdict and, in words, the gate that is still open. The order of the stages lives in the `agentic-workflow` skill. Report and tree fingerprint references updated to match.

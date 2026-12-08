@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.22] - 2026-12-08
+
+1. Handle proposal comparisons through local decision-only intake and record
+   completed zero-finding rounds. A comparison that rejects both candidates
+   leaves neither eligible. The execution adapter declines comparison archives.
+2. Route a plan changed during external-review intake to planning and fresh review.
+
 ## [0.0.21] - 2026-12-02
 
 1. Reports where the work goes next in words and by the `Route` field; the `Next step` line is gone, and the skill names no other skill. `Route` values are now `verification`, `spec change` or `plan change`; the adapter rejects the old values.

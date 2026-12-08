@@ -3,7 +3,7 @@ name: verify
 description: Proves every promise behind a completion claim with fresh checks on the committed tree and gives one verdict, without editing code. Use when anyone is about to say work is done, fixed, ready, or mergeable, and before a merge, pull request, or handoff report, including work with no plan. Not for fixing failures (implement) or reviewing (cr-request).
 argument-hint: "[<plan-or-spec-path>] [--auto]"
 metadata:
-  version: "0.0.18"
+  version: "0.0.19"
 license: MIT
 ---
 
@@ -98,7 +98,7 @@ Split vague promises ("works", "done") until each part has a check that can fail
 ## 3. Open review blockers
 
 Run `python3 scripts/record_gate.py --blockers <host>` ([record-gate.md](record-gate.md)):
-every round counts, and `ACCEPT` and `PARTIAL` fixes are proven as claims (step 2). Add
+all source-review rounds count, and `ACCEPT` and `PARTIAL` fixes are proven as claims (step 2). Add
 the `Blocking:` items of a `cr-received` return block in the conversation, and read
 [report.md](report.md) for the GitHub `DEFER` evidence. An open blocker rules out `PASS`
 whatever the matrix shows.
@@ -282,6 +282,9 @@ still needs a code review.
 A fix after a review changes the tree, so the order of the record's code `Review` and
 `Received` lines tells whether a `PASS` is reviewed; the tree SHA a `Review` line records
 does not.
+
+A recorded applied proposal requires a source review after its application, including
+when the candidate comparison itself was clean.
 
 1. Follow the shared [stage transition contract](../resolve-issue/run-contract.md).
    Without `--auto`, finish this meaningful stage and request its next transition;

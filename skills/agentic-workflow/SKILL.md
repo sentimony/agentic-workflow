@@ -2,7 +2,7 @@
 name: agentic-workflow
 description: "Indexes the agentflow plugin chain (issue, spec, plan, implement, verify, review, finalize): which skill follows which, where each result goes next, and which skill each Route type of a review decision leads to. Use when asked which agentflow skill comes next, in what order the agentflow skills run, or where a verify, review or Route result goes. Not for running a stage or for the order of skills outside agentflow."
 metadata:
-  version: "0.0.2"
+  version: "0.0.3"
 license: MIT
 ---
 
@@ -29,6 +29,14 @@ issue -> specify -> plan-craft -> implement -> verify -> cr-request -> cr-receiv
    `cr-received`, review verification. Review and intake are separate stages.
 4. Without `--auto` a finished stage waits for the user's transition. An orchestrated stage
    returns its result to the entry point instead of starting the next stage itself.
+5. `cross-cr` is the external read-only alternative for a caller-selected plan or code
+   review, including re-review. It occupies the selected review slot. Every completed
+   external round goes through `cr-received`, including zero-finding rounds. Spec and
+   per-task reviews retain their original review path.
+6. `reverse-cross-cr` is an explicitly selected fix option for a plan task, an open
+   finding, or a failed verification claim. Its comparison uses decision-only
+   `cr-received` before any host application. Its proposal review cannot satisfy a
+   source review gate.
 
 ## Transitions
 
@@ -76,8 +84,15 @@ named owner.
 | `cr-request` | clean review of a plan | `implement` |
 | `cr-request` | clean code review, no full verify PASS on this tree | `verify` |
 | `cr-request` | clean code review, full verify PASS on this tree | `finalize` |
+| `cross-cr` | handoff required, budget stopped, unavailable, stale or incomplete archive | none: surface the reason and retain evidence |
+| `cross-cr` | completed archived round, including zero findings | `cr-received` with the review artifacts and reviewed identity |
+| `reverse-cross-cr` | handoff required, unsupported roles, stale evidence, or budget stopped | none: surface the reason and retain evidence |
+| `reverse-cross-cr` | completed comparison with both candidate verdicts | local decision-only `cr-received` |
 | `cr-received` | the input is REVIEWER UNAVAILABLE | none: awaiting the user, with the coverage gap reported |
 | `cr-received` | an escalated finding, or the round rule stopped | none: awaiting the user; the Route says where the work goes after the ruling |
+| `cr-received` | proposal intake returned `Route: verification` and a candidate is eligible | host validates and applies under current authority, then `verify` on the new tree |
+| `cr-received` | proposal intake found no safe candidate | none: report the evidence and pending decision |
+| `cr-received` | external plan intake returned `Route: verification` on the unchanged ready plan | `implement` when authorized |
 | `cr-received` | Route: verification | `verify` |
 | `cr-received` | Route: spec change | `specify` |
 | `cr-received` | Route: plan change | `plan-craft` |

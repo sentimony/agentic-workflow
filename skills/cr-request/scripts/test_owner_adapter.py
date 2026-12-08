@@ -208,6 +208,47 @@ class ReviewPolicyTests(unittest.TestCase):
                          session_id='receiver-session', run_id='receiver-run', provider_id='fixture-provider')
         return value
 
+    def test_proposal_comparison_binds_both_candidates_and_blocks_writable_intake(self):
+        identity = adapter.capture_identity(self.repo, base=self.git('rev-parse', 'HEAD'),
+                                            record_host='record.md')
+        a, b = 'a' * 64, 'b' * 64
+        context = {'proposal_comparison': {'round': 'R2', 'A': a, 'B': b},
+                   'artifact_root': str(self.root)}
+        request = self.request(context=context)
+        request['target_identity'] = identity
+        prepared = handle(request, 'prepare')['payload']
+        self.assertTrue(prepared['accepted'])
+        self.assertIn(f'Candidate B: {b}', prepared['context'])
+        text = report(identity, 'R2-B-F1') + (
+            f'\nProposal round: R2\nCandidate A: {a} PASS - fits scope\nCandidate B: {b} FINDINGS - has defect'
+            '\nRecommendation: A - avoids defect\n')
+        run = self.root / 'proposal'
+        run.mkdir()
+        (run / 'identity.json').write_text(json.dumps(identity))
+        path = run / 'review.md'
+        result = {'status': 'COMPLETED', 'output': text, 'target_identity': identity,
+                  'artifacts': {'output': str(path)}}
+        for invalid in (text.replace(b, a), text.replace('R2-B-F1', 'R3-B-F1'),
+                        text.replace('Recommendation:', 'Suggestion:'),
+                        text.replace(f'Candidate B: {b} FINDINGS - has defect\n', '')):
+            rejected = self.request(stage='validate', context=context,
+                                    result=dict(result, output=invalid))
+            rejected['target_identity'] = identity
+            with self.assertRaises(ValueError):
+                handle(rejected, 'validate')
+        for stage in ('validate', 'intake'):
+            call = self.request(stage=stage, context=context, result=result)
+            call['target_identity'] = identity
+            self.assertEqual(handle(call, stage)['payload']['finding_ids'], ['R2-B-F1'])
+        self.assertEqual(path.read_text(), text)
+        self.assertEqual(self.git('status', '--porcelain'), '')
+        archived = {'task_id': 'task1', 'role': 'review', 'status': 'COMPLETED',
+                    'review_path': str(path), 'identity': identity}
+        with self.assertRaisesRegex(ValueError, 'local decision-only intake'):
+            execution_adapter.select_review_intake([archived], 'task1')
+        (self.repo / 'record.md').write_text('journal would break clean pin\n')
+        self.assertEqual(handle(request, 'prepare')['payload']['status'], 'BLOCKED')
+
     def execution_fixture(self, *, document=False):
         import json
         identity = (adapter.capture_identity(self.repo, document='record.md', record_host='record.md')

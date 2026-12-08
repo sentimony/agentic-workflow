@@ -3,7 +3,7 @@ name: cr-received
 description: Verifies each review finding against the current tree, decides accept, reject, partial, defer, or escalate with evidence, fixes only what holds up, then reports where the work goes next. Use when code review, PR comments, CI or static-analysis output, or reviewer suggestions need a decision before any fix.
 argument-hint: "[<review-path>... | PR #<n>] [--auto]"
 metadata:
-  version: "0.0.21"
+  version: "0.0.22"
   owner-adapter-role: "execution"
 license: MIT
 ---
@@ -78,6 +78,33 @@ table and return block again and nothing is edited; any mismatch is new input.
 Read the whole review before acting on any part: items are often related, and fixing
 one early can make another wrong. `REVIEWER UNAVAILABLE` carries nothing to decide:
 report the coverage gap and end the report stating that the work awaits the user.
+
+### Host-selected comparison or clean external plan
+
+1. A trusted local host may supply an owner-validated proposal comparison, exact
+   candidate digests, the unchanged base and the original fix target. Use decision-only
+   intake. Verify each finding against the candidate or candidates named by its ID and
+   give it an evidence-backed disposition using the existing vocabulary. Evaluate the
+   recommendation as a separate claim. If it rejects both candidates, return neither
+   as eligible. Stop on public-contract, approved-spec or plan drift and return the
+   applicable `Route`. An unfavorable comparison with zero findings
+   needs a ruling. The comparison can guide the host's candidate selection.
+2. In proposal intake, bypass the ordinary fix, commit and reply operations. Make no
+   source edits, commits, journal writes or outward actions. Return the
+   disposition table, return block and exact `Received` line to the host to publish
+   after its clean-base decision. Say explicitly if one candidate remains eligible for
+   independent host validation, both remain eligible, or neither is eligible. Use
+   `Route: verification` for a selection that can proceed, with verification contingent
+   on the host applying the chosen patch and measuring the resulting tree. The report or
+   its model cannot choose this intake mode. The delegated execution adapter declines
+   comparison reports so that ordinary execution cannot auto-apply proposals.
+3. Intake always records the reviewed round, including zero findings. Use
+   `Received R<n>: none Re-review: not needed` for a clean round with no earlier
+   findings requiring action. For a completed external plan review that leaves the
+   reviewed plan ready without edits, use `Route: verification` with the unchanged
+   plan and its review evidence. The workflow resumes the authorized implementation
+   transition from that document stage. A changed plan takes `Route: plan change`
+   and needs a fresh review. A material spec correction takes `Route: spec change`.
 
 A result of a structured review already carries its structure; keep each field in the role
 [records.md](records.md) gives it. In short: an `UNASSESSED` axis is a

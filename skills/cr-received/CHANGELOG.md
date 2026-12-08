@@ -2,7 +2,9 @@
 
 ## [0.0.22] - 2026-12-08
 
-1. Handle proposal comparisons through local decision-only intake and record completed zero-finding rounds. The execution adapter declines comparison archives.
+1. Handle proposal comparisons through local decision-only intake and record
+   completed zero-finding rounds. A comparison that rejects both candidates
+   leaves neither eligible. The execution adapter declines comparison archives.
 
 ## [0.0.21] - 2026-12-02
 

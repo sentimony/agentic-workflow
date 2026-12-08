@@ -46,7 +46,7 @@ after the same boundary counts in its place. `--integrate pr` does not need it.
 Proposal reviews never count as code review or close a pending re-review. Proposal
 intake cannot clear an earlier code-review re-review requirement.
 A `Ruling: proposal R<n> applied - ...` line requires a subsequent source code review
-or source re-review.
+or source re-review whose full recorded tree fingerprint matches the current measured tree.
 
 ## Refusal codes
 

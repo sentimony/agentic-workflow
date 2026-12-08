@@ -6,4 +6,5 @@
    commit in independent worktrees.
 2. Review both screened patches with Antigravity under a verified read-only profile.
 3. Route the comparison through decision-only intake before trusted host selection,
-   application and verification on the changed tree.
+   application and verification on the changed tree. Close a comparison that rejects
+   both candidates without selecting a patch.

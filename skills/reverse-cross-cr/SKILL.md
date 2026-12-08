@@ -50,9 +50,10 @@ The trusted host owns the scope, patch selection, application and fresh verifica
    intake, including a zero-finding round. Pass the original archive and identity,
    trusted candidate bindings and the original fix target. It returns the existing
    dispositions and `Route` with no source changes. Record intake and stop for any
-   escalation, plan change, spec change or public-contract drift. A recommendation is
-   review evidence. The host independently validates the selected candidate, or has
-   a combined candidate reviewed in a fresh authorized round before selection.
+   escalation, plan change, spec change or public-contract drift. A recommendation to
+   reject both candidates closes the round without selection. The host independently
+   validates the selected candidate, or has a combined candidate reviewed in a fresh
+   authorized round before selection.
 4. Only after intake, independently verify scope and remedy, recheck the original clean
    pin, accepted findings, hashes and patch applicability, and apply only the exact
    validated changes with current authority. Then use `verify` with the new tree.

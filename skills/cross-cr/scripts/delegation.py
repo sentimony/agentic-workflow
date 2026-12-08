@@ -231,6 +231,14 @@ def check_intake(receipt, root, repository, head, digest):
         raise ValueError('review archive belongs to a different proposal pin')
     if re.findall(r'(?m)^Proposal round: (.*)$', text) != [round_id]:
         raise ValueError('review archive belongs to a different proposal round')
+    recommendations = re.findall(r'(?m)^Recommendation:[ \t]*(.*)$', text)
+    if len(recommendations) != 1:
+        raise ValueError('one archived proposal recommendation is required')
+    recommendation = re.fullmatch(r'(A|B|combine|reject) - \S.*', recommendations[0])
+    if recommendation is None:
+        raise ValueError('invalid archived proposal recommendation')
+    if recommendation[1] == 'reject':
+        raise ValueError('archived proposal recommendation rejects both candidates')
     for candidate_id in ('A', 'B'):
         verdicts = re.findall(rf'(?m)^Candidate {candidate_id}: (.*)$', text)
         expected = re.escape(digest) if candidate_id == selected else r'[0-9a-f]{64}'

@@ -2,7 +2,9 @@
 
 ## [0.0.19] - 2026-12-08
 
-1. Recognize proposal journal records without granting source review or re-review credit. Track reviewer-qualified source finding IDs.
+1. Recognize proposal journal records without granting source review or re-review
+   credit. Require later source review on the measured tree after application.
+   Track reviewer-qualified source finding IDs.
 
 ## [0.0.18] - 2026-12-02
 

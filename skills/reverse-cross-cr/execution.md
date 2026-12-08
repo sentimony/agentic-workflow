@@ -133,7 +133,8 @@
    ```
 
    This checks the private archive, dispositions, selected digest and clean pin, then
-   performs read-only Git applicability checking. It neither authorizes nor applies changes.
+   performs read-only Git applicability checking. A recommendation to reject both
+   candidates blocks application. This check supplies evidence for the host's decision.
 2. The trusted host applies only the reviewed bytes with the verified digest. Do so
    directly with hooks and fsmonitor disabled, without invoking model-supplied commands, Git's `--unsafe-paths`, or
    three-way conflict editing. Serialize the operation, bind it to the intake and

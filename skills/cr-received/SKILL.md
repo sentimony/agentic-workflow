@@ -85,8 +85,9 @@ report the coverage gap and end the report stating that the work awaits the user
    candidate digests, the unchanged base and the original fix target. Use decision-only
    intake. Verify each finding against the candidate or candidates named by its ID and
    give it an evidence-backed disposition using the existing vocabulary. Evaluate the
-   recommendation as a separate claim. Stop on public-contract, approved-spec or plan
-   drift and return the applicable `Route`. An unfavorable comparison with zero findings
+   recommendation as a separate claim. If it rejects both candidates, return neither
+   as eligible. Stop on public-contract, approved-spec or plan drift and return the
+   applicable `Route`. An unfavorable comparison with zero findings
    needs a ruling. The comparison can guide the host's candidate selection.
 2. In proposal intake, bypass the ordinary fix, commit and reply operations. Make no
    source edits, commits, journal writes or outward actions. Return the

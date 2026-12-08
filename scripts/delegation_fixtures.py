@@ -137,6 +137,24 @@ class DelegationFixtures(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'protected Git metadata changed'):
             delegation.check_snapshot(before)
 
+    def test_local_intake_cannot_override_reject_both(self):
+        run = self.artifacts / 'comparison'
+        run.mkdir(mode=0o700)
+        archive = run / 'review.md'
+        selected, other = 'a' * 64, 'b' * 64
+        text = (f'Proposal round: R1\nCandidate A: {selected} PASS - usable\n'
+                f'Candidate B: {other} PASS - usable\nRecommendation: reject - reject both\n')
+        archive.write_text(text)
+        archive.chmod(0o600)
+        (run / 'identity.json').write_text(json.dumps(self.identity))
+        receipt = {'status': 'eligible', 'route': 'verification', 'base': self.head,
+                   'round': 'R1', 'candidate': 'A', 'sha256': selected,
+                   'review_path': str(archive),
+                   'review_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+                   'received': 'Received R1: none Re-review: not needed'}
+        with self.assertRaisesRegex(ValueError, 'rejects both candidates'):
+            delegation.check_intake(receipt, self.artifacts, self.repo, self.head, selected)
+
     def test_actual_launcher_captures_separate_writers_and_archives_bound_comparison(self):
         launcher = os.environ.get('LAUNCHER_TEST_ENTRY')
         if not launcher:

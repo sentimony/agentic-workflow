@@ -21,6 +21,8 @@ VERIFY = re.compile(
     r"(?:context (sha256:[0-9a-f]{64}|none) )?(\d{4}-\d{2}-\d{2} \d{2}:\d{2})"
     r"(?: (working|scoped .+))?$")
 REVIEW = re.compile(r"^Review R(\d+): .*\bmode (code|document|re-review|proposal)\s*$")
+SOURCE_REVIEW_TREE = re.compile(
+    r" tree ([0-9a-f]{40}|[0-9a-f]{64}) reviewer \S+ mode (?:code|re-review)\s*$")
 FINDING_ID = r"R\d+-(?:[A-Za-z0-9_]+-)*F\d+"
 FINDING = re.compile(r"^Finding (" + FINDING_ID + r"): (Critical|Important|Minor)\b")
 RECEIVED = re.compile(r"^Received R(\d+): (.*)$")
@@ -107,7 +109,9 @@ def parse(lines):
             m = REVIEW.match(line)
             if not m:
                 raise GateError("unparseable Review line: %r" % line)
-            events.append(("review", {"round": "R" + m.group(1), "mode": m.group(2)}))
+            target = SOURCE_REVIEW_TREE.search(line)
+            events.append(("review", {"round": "R" + m.group(1), "mode": m.group(2),
+                                      "tree": target.group(1) if target else None}))
         elif line.startswith("Finding "):
             m = FINDING.match(line)
             if not m:
@@ -232,7 +236,7 @@ def gate(events, kind, tree, context, integrate):
     last_apply = next((i for i in range(len(events) - 1, -1, -1)
                        if events[i][0] == "ruling" and PROPOSAL_APPLIED.match(events[i][1]["text"])), None)
     if last_apply is not None and "re-review-needed" not in reasons and not any(
-            k == "review" and d["mode"] in ("code", "re-review")
+            k == "review" and d["mode"] in ("code", "re-review") and d.get("tree") == tree
             for k, d in events[last_apply + 1:]):
         reasons.append("re-review-needed")
     return reasons

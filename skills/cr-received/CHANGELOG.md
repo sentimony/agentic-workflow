@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.23] - 2026-12-11
+
+1. The owner adapter copy follows the review copy (identical): a committed target no longer stops on uncommitted edits to tracked files, a rejected envelope or payload names the unexpected or missing field, and `validate` accepts a numbered-list prefix before a finding ID.
+
 ## [0.0.22] - 2026-12-08
 
 1. Handle proposal comparisons through local decision-only intake and record

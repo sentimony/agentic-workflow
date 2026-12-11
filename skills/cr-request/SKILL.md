@@ -3,7 +3,7 @@ name: cr-request
 description: Pins a change and its tree fingerprint, then dispatches a read-only reviewer for separate verdicts and evidence-backed findings. Use when a finished task, branch, pull request, uncommitted work since a ref, or a spec or plan needs an independent review.
 argument-hint: "[<base-ref>] [<spec-path>] [--exclude <path>] [--auto]"
 metadata:
-  version: "0.0.28"
+  version: "0.0.29"
   owner-adapter-role: "review"
 license: MIT
 ---
@@ -46,9 +46,14 @@ plan, intent comes from the conversation and commit messages; no journal is writ
       reviewer subagent, or the current session labelled "self-review, not independent", with
       the same brief and the same checks of the result.
    3. `<adapter> --stage validate` with `payload.result` = `{status: COMPLETED,
-      target_identity, output}`. Accepted means the report is complete; a rejection names
-      the missing label and says it is missing from the reviewer response.
-   4. `<adapter> --stage intake` with the same envelope, plus `task_id`. Needs
+      target_identity, output}`. `output` is the report text: from a direct launcher run it
+      is the `output` field of the run's `artifacts.output` JSON (or of `show`), not the
+      file itself. Accepted means the report is complete; a rejection names the missing label
+      and says it is missing from the reviewer response. Findings may carry a numbered-list
+      prefix before the ID (`1. R1-F1 [Minor]`).
+   4. `<adapter> --stage intake` with the same envelope, plus `task_id` at the top level
+      of the envelope, next to `stage`, never inside `payload` (full example in
+      [owner adapter](owner-adapter.md), item 19). Needs
       `owner_context.artifact_root` (an absolute directory outside the target or ignored by
       Git), an existing `<artifact_root>/<run-id>/` holding `identity.json` (the
       `target_identity` JSON, same content), and `result.artifacts.output` =
@@ -81,7 +86,9 @@ A review of the wrong diff is worse than no review. Before anything else:
 - choose the boundary: committed range, explicit commits, file set, working tree,
   base to working tree (every change since the base, committed or not), or a document;
 - include staged, unstaged, and relevant untracked files; label unrelated local edits
-  and generated artifacts instead of reviewing them silently;
+  and generated artifacts instead of reviewing them silently (a committed boundary in a
+  checkout with another session's edits to tracked files keeps the committed tree as the
+  target and lists those files as foreign changes, see [target.md](target.md));
 - list changes made by someone else inside the boundary (the journal's
   `Initial dirty state`, another session's edits) in the field for others' changes:
   the reviewer sees them and does not assess them; name the diff origin in the report as
@@ -283,7 +290,7 @@ limit is dispatched once; its `Ruling` line goes into the record before its `Rev
 and the result says the round ran past the limit.
 
 Budgets are kept per phase, `document` and `code`, written as
-`Round review <n>: [document|code] <cause>`; `scripts/round_budget.py [--limit <n>]` reads
+`Round review <n>: [document|code] <cause>`; `scripts/round_budget.py [--limit <n>] [--phase-limit <n>]` reads
 the journal and reports each phase's count, the last automatic round and the next `R<n>`.
 One round count the user gave explicitly covers both phases together: say before the first
 document review how many rounds that leaves for code ([round-budgets.md](round-budgets.md)).

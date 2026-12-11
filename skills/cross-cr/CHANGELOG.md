@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.7] - 2026-12-11
+
+1. The default limit is ten automatic rounds per phase in place of three; a round count
+   the user gave explicitly still wins.
+2. A standalone invocation runs findings intake after every completed round and starts
+   the next round itself when intake asks for a re-review, with or without `--auto`.
+   Transitions past the review loop still await permission without `--auto`.
+3. `--agent`, `--model` and `--effort` are accepted as the flag form of a reviewer
+   group; `--model` without `--agent` keeps the default pair.
+
 ## [0.0.6] - 2026-12-08
 
 1. Restore the external review alternative for pinned plan and implementation reviews.

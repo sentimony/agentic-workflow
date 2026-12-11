@@ -1,9 +1,9 @@
 ---
 name: cross-cr
 description: Requests an independent, read-only review of a plan or implementation from another agent CLI. Use when the user selects external review for an agentflow plan or implementation.
-argument-hint: "[<reviewer> [<model>] [<effort>]...] [--auto]"
+argument-hint: "[<reviewer> [<model>] [<effort>]...] [--agent <family>] [--model <model>] [--effort <level>] [--auto]"
 metadata:
-  version: "0.0.6"
+  version: "0.0.7"
 license: MIT
 compatibility: Requires the agentflow plugin, an installed delegated-session launcher, and a verified read-only profile for each selected reviewer.
 ---
@@ -20,11 +20,18 @@ the findings intake stage for decisions on an existing report.
 1. Follow the installed [target selection](../cr-request/target.md), [fingerprint](../cr-request/tree-fingerprint.md)
    and [phase budgets](../cr-request/round-budgets.md). Pin one boundary and use it for all
    selected reviewers. The [review contract](../cr-request/SKILL.md) governs intent, risk,
-   review units, re-review status, artifacts and the Round rule. On a budget stop, dispatch
-   nothing. Keep the last authorized automatic round decision-only.
+   review units, re-review status, artifacts and the Round rule. The default limit of this
+   path is ten automatic rounds per phase in place of three: read the budget with
+   `../cr-request/scripts/round_budget.py --phase-limit 10`. A round count the user gave explicitly still wins.
+   On a budget stop, dispatch nothing. Keep the last authorized automatic round
+   decision-only.
 2. With a Codex or Claude Code host, the default candidates are the opposite family and
    Antigravity. An explicit list of families, each with an optional model and effort,
-   replaces the defaults. Resolve them against trusted configuration for read-only
+   replaces the defaults. `--agent <family> [--model <model>] [--effort <level>]` is the
+   flag form of one such group. Without `--agent`, `--model` keeps the default pair and
+   replaces the model of the reviewer whose family that model belongs to, and `--effort`
+   given with it applies to the same reviewer. `--effort` alone, or a model that belongs
+   to no selected family, needs the user's choice before dispatch. Resolve them against trusted configuration for read-only
    review. Identify the actual host independently of reviewer text. An explicit
    same-family review is labelled as such and gives no cross-vendor coverage. Retain
    configured families across re-reviews unless the user selects another.
@@ -55,9 +62,15 @@ the findings intake stage for decisions on an existing report.
 
 ## Transition
 
-Without `--auto`, finish the review round and await permission for the intake
-transition. With `--auto`, a standalone invocation passes it to `cr-received`
-under current authority. An orchestrated invocation returns the evidence and pending
+A standalone invocation owns its review loop with or without `--auto`: it sends each
+completed round to `cr-received` in the same turn and, when intake returns
+`Re-review: needed`, starts the next round itself on the new pin, up to the limit of
+step 1. Rounds it starts this way are `origin automatic`. Report every round as it
+completes. Stop the loop for a budget stop, an `UNAVAILABLE` round, an escalation or a
+question from intake, a `Route` of `spec change` or `plan change`, or the user's word to
+stop. Without `--auto`, any transition past the loop (verification, finalization)
+awaits permission. With `--auto`, pass the flag to `cr-received` under current
+authority. An orchestrated invocation returns the evidence and pending
 intake to its owner, which runs the stage once. For an external plan review, the
 trusted issue workflow callback marks a completed archive with `review_intake: true`.
 Record origin from the current invocation.

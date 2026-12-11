@@ -17,7 +17,10 @@
 4. Supply current `target_identity`: schema 1, repository, head, tree, boundary,
    optional full base commit, record host and document path/hash. The owner recomputes
    the committed tree with a temporary index, excluding the record host, and rejects
-   document drift or dirty implementation. HEAD remains provenance; content-preserving
+   document drift or untracked files outside the change. Uncommitted edits to tracked files
+   do not make a committed target stale: the brief lists them as foreign changes (context,
+   no verdict), and the working tree target (item 14) is the way to review them. The
+   refusal for untracked files names them and the ways out. HEAD remains provenance; content-preserving
    HEAD changes do not invalidate the tree/document fingerprint. Unknown legacy
    identities stay unavailable.
 5. `owner_context` is host-owned and separate from provider output. It accepts
@@ -104,7 +107,10 @@
     optional leading `/` or `$`) to check the role; the rest is free prose and is never
     shell-split, so apostrophes, quotes and a trailing backslash are fine. A missing-label
     rejection from `validate` names the reviewer response as the place the label is missing:
-    `prepare` already puts every required label in the brief. A report from a direct
+    `prepare` already puts every required label in the brief. `result.output` is the
+    report text itself: the `output` field of the JSON that a direct launcher run writes
+    to `artifacts.output`; the wrapper is rejected with that hint. A finding may start with
+    a numbered-list prefix (`1. R1-F1 [Minor]`). A report from a direct
     launcher run can be passed to `validate` and `intake` as `result.output` with the
     identity it reviewed. `intake` also needs `owner_context.artifact_root` (absolute), an
     existing run directory `<artifact_root>/<run-id>/` with `identity.json` equal to the
@@ -119,3 +125,22 @@
     candidate-qualified finding IDs. The generic owner report and freshness rules still
     apply. The archive is advisory proposal evidence. Its findings go through local
     decision-only intake. The execution adapter declines such an archive.
+19. Envelope example. Top-level fields are the metadata of item 2, `role`, `operation`,
+    `profile`, `target_identity`, `owner_context`, `task_id` (intake only, with the optional
+    `task_selection`, `session_id`, `run_id`, `provider_id`) and `payload`; an unknown field
+    is named in the rejection. A rejected `payload` names the unexpected or missing field
+    (`task_id` inside `payload` is the usual one). `intake`:
+
+        {"schema_version": 1, "protocol_version": 1, "owner_id": "sentimony.agentic-workflow",
+         "adapter_id": "review", "contract_version": 1, "stage": "intake", "role": "review",
+         "operation": "review", "profile": "read-only", "task_id": "<task>",
+         "target_identity": {...}, "owner_context": {"artifact_root": "/abs/artifacts"},
+         "payload": {"result": {"status": "COMPLETED", "target_identity": {...},
+                     "output": "<report text>",
+                     "artifacts": {"output": "/abs/artifacts/<run-id>/review.md"}}}}
+
+20. Linked worktree. When the target repository is a linked worktree, `prepare` follows the
+    `@path` imports of the root `CLAUDE.md` and `AGENTS.md` (through the imported files) and
+    names each one that Git ignores and the worktree lacks: "missing on purpose, not a
+    blocker, coverage gap", with the copy in the main checkout when it exists. The brief
+    tells the reviewer that a missing imported instruction file is a coverage gap.

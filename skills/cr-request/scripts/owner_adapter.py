@@ -152,18 +152,70 @@ def check_identity(identity, allowed_untracked=()):
     if working:
         # Uncommitted work is the review subject: the tree comparison above is the freshness check.
         return current
+    # Dirty tracked paths do not matter here: the committed tree is the target and they are
+    # listed in the brief as foreign changes (foreign_tracked_paths). Untracked files still stop.
     allowed = {identity.get('record_host'), (document or {}).get('path')}
-    dirty = _git(current['repository'], 'diff', '--name-only', '-z', 'HEAD', '--')
     untracked = _git(current['repository'], 'ls-files', '--others', '--exclude-standard', '-z')
-    for item in dirty.split(b'\0'):
-        if item and str((Path(current['repository']) / os.fsdecode(item)).resolve()) not in allowed:
-            raise ValueError('dirty implementation requires a fresh committed review target')
+    stray = []
     for item in untracked.split(b'\0'):
         name = os.fsdecode(item)
         if (item and str((Path(current['repository']) / name).resolve()) not in allowed
                 and not _covered(name, allowed_untracked)):
-            raise ValueError('dirty implementation requires a fresh committed review target')
+            stray.append(name)
+    if stray:
+        shown = ', '.join(_label(name) for name in stray[:10])
+        more = ' and ' + str(len(stray) - 10) + ' more' if len(stray) > 10 else ''
+        raise ValueError('dirty implementation requires a fresh committed review target: untracked '
+                         + shown + more + '; commit them, pass them as exclude if they are not part '
+                         'of the change, or review the working tree (owner_context.target working)')
     return current
+
+
+def foreign_tracked_paths(identity):
+    """Tracked paths of a committed target whose working copy differs from HEAD (staged or not),
+    without the record host and the review document: another session's edits, context only."""
+    if identity.get('boundary') == 'working-tree':
+        return []
+    repo = identity['repository']
+    allowed = {identity.get('record_host'), (identity.get('document') or {}).get('path')}
+    dirty = _git(repo, 'diff', '--name-only', '-z', 'HEAD', '--')
+    return sorted(os.fsdecode(item) for item in dirty.split(b'\0')
+                  if item and str((Path(repo) / os.fsdecode(item)).resolve()) not in allowed)
+
+
+IMPORT_REF = re.compile(r'(?<![\w@])@([A-Za-z0-9_][A-Za-z0-9_./-]*)')
+
+
+def missing_instruction_imports(identity):
+    """In a linked worktree: instruction imports (`@path` in the root CLAUDE.md or AGENTS.md,
+    followed through imported files) that Git ignores and the worktree lacks, as (path, main copy)."""
+    root = Path(identity['repository'])
+    dirs = os.fsdecode(_git(root, 'rev-parse', '--git-dir', '--git-common-dir')).split('\n')
+    if len(dirs) < 2 or (root / dirs[0]).resolve() == (root / dirs[1]).resolve():
+        return []
+    listing = os.fsdecode(_git(root, 'worktree', 'list', '--porcelain')).split('\n')
+    main = next((Path(line[9:]) for line in listing if line.startswith('worktree ')), None)
+    queue, seen, found = ['CLAUDE.md', 'AGENTS.md'], set(), []
+    while queue and len(seen) < 50:
+        name = queue.pop(0)
+        if name in seen or not (root / name).is_file():
+            continue
+        seen.add(name)
+        text = (root / name).read_text('utf-8', errors='replace')
+        for ref in IMPORT_REF.findall(text):
+            ref = os.path.normpath(ref.rstrip('.,;:'))
+            if ('/' not in ref and '.' not in ref) or ref.startswith('..') or ref in seen:
+                continue
+            if (root / ref).is_file():
+                queue.append(ref)
+            elif not (root / ref).exists() and ref not in [item[0] for item in found]:
+                try:
+                    _git(root, 'check-ignore', '-q', '--', ref)
+                except ValueError:
+                    continue
+                copy = main / ref if main is not None and (main / ref).is_file() else None
+                found.append((ref, str(copy) if copy else None))
+    return found
 
 
 def _content_identity(identity):
@@ -330,6 +382,14 @@ def validate_review(text, identity):
     """Validate the installed review contract, including qualified finding IDs."""
     if not isinstance(text, str):
         raise ValueError('incomplete review: output must be text')
+    if text.lstrip().startswith('{'):
+        try:
+            wrapper = json.loads(text)
+        except ValueError:
+            wrapper = None
+        if isinstance(wrapper, dict) and isinstance(wrapper.get('output'), str):
+            raise ValueError('incomplete review: the text is a launcher JSON wrapper; pass its '
+                             '"output" field as result.output')
     labels = REVIEW_LABELS
     if identity.get('document'):
         # A spec or plan is not merged: document reviews do not require Merge readiness.
@@ -344,7 +404,7 @@ def validate_review(text, identity):
     summary = re.search(r'(?m)^Summary: Critical (\d+) \| Important (\d+) \| Minor (\d+)\s*$', text)
     if summary is None:
         raise ValueError('invalid review summary')
-    findings = list(re.finditer(r'(?m)^\s*(R\d+-(?:[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*-)?F\d+) \[(Critical|Important|Minor)\]', text))
+    findings = list(re.finditer(r'(?m)^\s*(?:\d+[.)][ \t]+)?(R\d+-(?:[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*-)?F\d+) \[(Critical|Important|Minor)\]', text))
     ids = [finding.group(1) for finding in findings]
     if len(ids) != len(set(ids)):
         raise ValueError('duplicate qualified finding ID')
@@ -725,13 +785,23 @@ def _validate_request(request, stage):
         'target_identity', 'owner_context', 'task_selection', 'task_id', 'session_id',
         'run_id', 'provider_id', 'model', 'effort', 'origin', 'resources', 'payload'}
     if set(request) - allowed:
-        raise ValueError('unknown owner envelope fields')
+        raise ValueError('unknown owner envelope fields: ' +
+                         ', '.join(sorted(map(str, set(request) - allowed))))
     context = request.get('owner_context', {})
     payload = request.get('payload')
     if not isinstance(context, dict) or not isinstance(payload, dict):
         raise ValueError('owner context and payload must be objects')
-    if set(payload) != ({'assignment'} if stage == 'prepare' else {'result'}):
-        raise ValueError('invalid owner domain payload')
+    want = {'assignment'} if stage == 'prepare' else {'result'}
+    if set(payload) != want:
+        extra, absent = sorted(map(str, set(payload) - want)), sorted(want - set(payload))
+        notes = []
+        if extra:
+            notes.append('unexpected payload field ' + ', '.join(extra))
+            if 'task_id' in extra:
+                notes.append('task_id belongs at the top level of the envelope')
+        if absent:
+            notes.append('missing payload field ' + ', '.join(absent))
+        raise ValueError('invalid owner domain payload: ' + '; '.join(notes))
     return expected, context, payload
 
 
@@ -831,6 +901,15 @@ def handle(request, stage, with_metrics=False):
             for path in exclude:
                 body += ('\nExcluded by the host (untracked, not part of the change; '
                          'coverage gap, do not read): ' + _label(path))
+            for path in foreign_tracked_paths(identity):
+                body += ('\nForeign local change (tracked file modified in the working tree by '
+                         'someone else, not part of the committed target; context only, no '
+                         'verdict, no finding): ' + _label(path))
+            for path, copy in missing_instruction_imports(identity):
+                body += ('\nInstruction import missing on purpose in this linked worktree (ignored by '
+                         'Git; not a blocker, record it as a coverage gap): ' + _label(path) +
+                         (' (main checkout copy: ' + _label(copy) + ')' if copy
+                          else ' (no copy in the main checkout)'))
             if _wants_embed(context, identity, mode):
                 if not identity.get('base'):
                     body += '\n\nNo diff embedded: the target identity has no base commit.'

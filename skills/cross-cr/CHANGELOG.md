@@ -6,7 +6,7 @@
    the user gave explicitly still wins.
 2. A standalone invocation runs findings intake after every completed round and starts
    the next round itself when intake asks for a re-review, with or without `--auto`.
-   Transitions past the review loop still await permission without `--auto`.
+   Transitions past the review loop still await permission without `--auto`. The loop passes its per-phase limit to `cr-received` with each request.
 3. `--agent`, `--model` and `--effort` are accepted as the flag form of a reviewer
    group; `--model` without `--agent` keeps the default pair.
 

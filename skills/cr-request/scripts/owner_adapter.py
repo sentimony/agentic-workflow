@@ -183,13 +183,25 @@ def foreign_tracked_paths(identity):
                   if item and str((Path(repo) / os.fsdecode(item)).resolve()) not in allowed)
 
 
-IMPORT_REF = re.compile(r'(?<![\w@])@([A-Za-z0-9_][A-Za-z0-9_./-]*)')
+def committed_paths(identity):
+    """Paths changed in the committed range (base to HEAD); empty without a base."""
+    base = identity.get('base')
+    if not base:
+        return set()
+    out = _git(identity['repository'], 'diff', '--name-only', '-z', base, 'HEAD', '--')
+    return {os.fsdecode(item) for item in out.split(b'\0') if item}
 
 
-def missing_instruction_imports(identity):
+IMPORT_REF = re.compile(r'(?<![\w@])@((?:\./)*[A-Za-z0-9_][A-Za-z0-9_./-]*)')
+
+
+def missing_instruction_imports(identity, exclude=()):
     """In a linked worktree: instruction imports (`@path` in the root CLAUDE.md or AGENTS.md,
-    followed through imported files) that Git ignores and the worktree lacks, as (path, main copy)."""
+    followed through imported files) that Git ignores and the worktree lacks, as (path, main copy).
+
+    Files the host excluded and files that resolve outside the worktree are never read."""
     root = Path(identity['repository'])
+    barred = {os.path.normpath(item) for item in exclude}
     dirs = os.fsdecode(_git(root, 'rev-parse', '--git-dir', '--git-common-dir')).split('\n')
     if len(dirs) < 2 or (root / dirs[0]).resolve() == (root / dirs[1]).resolve():
         return []
@@ -198,13 +210,19 @@ def missing_instruction_imports(identity):
     queue, seen, found = ['CLAUDE.md', 'AGENTS.md'], set(), []
     while queue and len(seen) < 50:
         name = queue.pop(0)
-        if name in seen or not (root / name).is_file():
+        if name in seen or name in barred or not (root / name).is_file():
             continue
         seen.add(name)
+        try:
+            (root / name).resolve().relative_to(root.resolve())
+        except ValueError:
+            continue
         text = (root / name).read_text('utf-8', errors='replace')
         for ref in IMPORT_REF.findall(text):
             ref = os.path.normpath(ref.rstrip('.,;:'))
             if ('/' not in ref and '.' not in ref) or ref.startswith('..') or ref in seen:
+                continue
+            if ref in barred:
                 continue
             if (root / ref).is_file():
                 queue.append(ref)
@@ -901,11 +919,17 @@ def handle(request, stage, with_metrics=False):
             for path in exclude:
                 body += ('\nExcluded by the host (untracked, not part of the change; '
                          'coverage gap, do not read): ' + _label(path))
+            committed = committed_paths(identity)
             for path in foreign_tracked_paths(identity):
+                if path in committed:
+                    body += ('\nForeign local edit on top of a committed change (the committed '
+                             'version of this file stays under review; only the local edit is '
+                             'context, no verdict, no finding): ' + _label(path))
+                    continue
                 body += ('\nForeign local change (tracked file modified in the working tree by '
                          'someone else, not part of the committed target; context only, no '
                          'verdict, no finding): ' + _label(path))
-            for path, copy in missing_instruction_imports(identity):
+            for path, copy in missing_instruction_imports(identity, exclude):
                 body += ('\nInstruction import missing on purpose in this linked worktree (ignored by '
                          'Git; not a blocker, record it as a coverage gap): ' + _label(path) +
                          (' (main checkout copy: ' + _label(copy) + ')' if copy

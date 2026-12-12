@@ -324,7 +324,9 @@ The automatic budget is kept per phase, `document` and `code`. Write
 with the review step, it counts each phase from the journal and gives the next `R<n>`;
 otherwise count the `Round review` lines by hand, leaving out each round that follows a
 `Ruling: round R<n> started by the user past the limit` line. One round
-count the user gave explicitly covers both phases together.
+count the user gave explicitly covers both phases together. A calling review path that
+states its own default per-phase limit passes it with the request; it replaces three here,
+the last allowed automatic round is the last of that limit, and a count the user gave still wins.
 
 ## 9. Journal
 

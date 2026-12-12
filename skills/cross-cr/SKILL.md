@@ -65,7 +65,8 @@ the findings intake stage for decisions on an existing report.
 A standalone invocation owns its review loop with or without `--auto`: it sends each
 completed round to `cr-received` in the same turn and, when intake returns
 `Re-review: needed`, starts the next round itself on the new pin, up to the limit of
-step 1. Rounds it starts this way are `origin automatic`. Report every round as it
+step 1, which it passes to `cr-received` with each request as the per-phase limit, so intake and
+dispatch agree on the last allowed automatic round. Rounds it starts this way are `origin automatic`. Report every round as it
 completes. Stop the loop for a budget stop, an `UNAVAILABLE` round, an escalation or a
 question from intake, a `Route` of `spec change` or `plan change`, or the user's word to
 stop. Without `--auto`, any transition past the loop (verification, finalization)

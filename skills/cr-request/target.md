@@ -97,7 +97,8 @@ A committed boundary in a checkout where another session left uncommitted edits 
 files: the target stays the committed tree (`Tree` = `Committed tree`, with the record
 host removed, so `HEAD^{tree}` when the host is not committed), and the dirty paths are not
 part of the identity. The owner adapter lists each as a foreign change in the brief
-(context, no verdict). In the report their `Delta` is `context from Initial dirty state`
+(context, no verdict); a path that the committed range also changed keeps that committed change
+under review, and only its local edit is context. In the report their `Delta` is `context from Initial dirty state`
 when the journal recorded them and `unverified` otherwise. Never write such a file into
 the record host. Untracked files still stop the round until they are committed or passed as
 `exclude`; the refusal names them.

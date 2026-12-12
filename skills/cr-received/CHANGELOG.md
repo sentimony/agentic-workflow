@@ -2,7 +2,8 @@
 
 ## [0.0.23] - 2026-12-11
 
-1. The owner adapter copy follows the review copy (identical): a committed target no longer stops on uncommitted edits to tracked files, a rejected envelope or payload names the unexpected or missing field, and `validate` accepts a numbered-list prefix before a finding ID.
+1. The owner adapter copy follows the review copy (identical): a committed target no longer stops on uncommitted edits to tracked files, a rejected envelope or payload names the unexpected or missing field, and `validate` accepts a numbered-list prefix before a finding ID. The copy also follows the review copy in the worktree import scan (an `@./path` import is named like `@path`; excluded and out-of-worktree files are not read) and in the foreign-edit label.
+2. A calling review path that states its own default per-phase limit passes it with the request; it replaces three in the Round rule, and a count the user gave still wins.
 
 ## [0.0.22] - 2026-12-08
 

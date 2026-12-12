@@ -3,8 +3,8 @@
 ## [0.0.29] - 2026-12-11
 
 1. `round_budget.py --phase-limit <n>` replaces the default per-phase limit of three for a review path that states its own default; a count the user gave with `--limit` still wins.
-2. A committed target in a checkout with uncommitted edits to tracked files is no longer refused: the target stays the committed tree and the brief lists those paths as foreign changes (context, no verdict). Untracked files still stop the round, and the refusal names them with the ways out; `target.md` and the owner adapter document the case (ihororlovskyi/skills-aiassist#349).
-3. In a linked worktree `prepare` names the ignored `@path` instruction imports that the worktree lacks as missing on purpose, and the brief tells the reviewer a missing imported instruction file is a coverage gap, not a stop (ihororlovskyi/skills-aiassist#214).
+2. A committed target in a checkout with uncommitted edits to tracked files is no longer refused: the target stays the committed tree and the brief lists those paths as foreign changes (context, no verdict); a path that is also changed in the committed range keeps that change under review and only the local edit is context. Untracked files still stop the round, and the refusal names them with the ways out; `target.md` and the owner adapter document the case (ihororlovskyi/skills-aiassist#349).
+3. In a linked worktree `prepare` names the ignored `@path` instruction imports that the worktree lacks as missing on purpose, and the brief tells the reviewer a missing imported instruction file is a coverage gap, not a stop (ihororlovskyi/skills-aiassist#214). An `@./path` import counts like `@path`, and the scan never reads a host-excluded file or a file that resolves outside the worktree.
 4. Owner adapter: the owner adapter doc has a full `intake` envelope example; a rejected envelope or payload names the unexpected or missing field; `validate` accepts a numbered-list prefix before a finding ID and explains a launcher JSON wrapper passed as `result.output`; `SKILL.md` says `result.output` is the `output` field (ihororlovskyi/skills-aiassist#197).
 
 ## [0.0.28] - 2026-12-08

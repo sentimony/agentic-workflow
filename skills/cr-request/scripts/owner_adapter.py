@@ -203,6 +203,8 @@ def committed_paths(identity, context=None):
     tree; a path counts when any of the two boundaries changed it. Without a base the whole committed
     tree is the target, so every path of the HEAD tree counts."""
     repo = identity['repository']
+    if identity.get('boundary') == 'document':
+        return set()  # the review document is the target: no other path is under review
     if not identity.get('base'):  # no boundary: the whole committed tree is under review
         listed = _git(repo, 'ls-tree', '-r', '--name-only', '-z', 'HEAD')
         return {os.fsdecode(item) for item in listed.split(b'\0') if item}
@@ -226,7 +228,7 @@ IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-
 # A code span closed by a backtick run of the same length (CommonMark).
 INLINE_SPAN = re.compile(r'(?<!`)(?P<run>`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)(?P=run)(?!`)')
 QUOTE_LINE = re.compile(r'^ {0,3}((?:> ?)*)(.*)$')
-FENCE_OPEN = re.compile(r'^ {0,3}(`{3,}|~{3,})')
+FENCE_OPEN = re.compile(r'^ *(`{3,}|~{3,})')  # any indent: a fence can sit inside a list item
 
 
 def _strip_code(text):
@@ -244,9 +246,9 @@ def _strip_code(text):
         if fence:
             # A fence outside a quote closes on the raw line, so a quoted fence line inside it stays content.
             # A quoted fence closes after exactly as many quote markers as it opened with.
-            stripped = re.match(r'^ {0,3}(?:> ?){%d}(.*)$' % fence[2], line)
+            stripped = re.match(r'^ *(?:> ?){%d}(.*)$' % fence[2], line)
             candidate = stripped.group(1) if fence[2] and stripped else line
-            if re.fullmatch(r' {0,3}' + re.escape(fence[0]) + '{' + str(fence[1]) + r',}[ \t]*', candidate):
+            if re.fullmatch(r' *' + re.escape(fence[0]) + '{' + str(fence[1]) + r',}[ \t]*', candidate):
                 fence = None
             continue
         opened = FENCE_OPEN.match(rest)

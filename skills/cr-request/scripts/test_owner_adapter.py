@@ -512,7 +512,9 @@ class EmbeddedDiffTests(unittest.TestCase):
                     'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null'}
         # The advisory ignore check of the import scan reads the user's global excludes: keep them out.
         isolated = mock.patch.dict(os.environ, {'HOME': str(self.root),
-                                                'XDG_CONFIG_HOME': str(self.root / 'no-xdg')})
+                                                'XDG_CONFIG_HOME': str(self.root / 'no-xdg'),
+                                                'GIT_CONFIG_GLOBAL': str(self.root / 'no-gitconfig'),
+                                                'GIT_CONFIG_NOSYSTEM': '1'})
         isolated.start()
         self.addCleanup(isolated.stop)
         self.git('init', '-q')
@@ -903,6 +905,24 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {'HOME': str(self.root), 'XDG_CONFIG_HOME': str(config)}):
             found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['globalonly.md'])
+
+    def test_fence_inside_a_list_item_is_skipped(self):
+        tree = self.linked_worktree('10. Example\n\n    ~~~\n    @local/example.md\n    ~~~\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_document_target_does_not_claim_other_files_as_under_review(self):
+        (self.repo / 'plan.md').write_text('plan\n')
+        self.commit('Plan')
+        (self.repo / 'code.py').write_text('someone else\n')
+        envelope = self.request()
+        envelope['target_identity'] = adapter.capture_identity(self.repo, record_host='record.md',
+                                                               document='plan.md')
+        context = handle(envelope, 'prepare')['payload']['context']
+        self.assertIn('Foreign local change (tracked file modified in the working tree by someone '
+                      'else, not part of the committed target; context only, no verdict, no '
+                      'finding): code.py', context)
+        self.assertNotIn('Foreign local edit on top of a committed change', context)
 
     def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
         tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')

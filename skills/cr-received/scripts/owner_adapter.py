@@ -236,8 +236,11 @@ def missing_instruction_imports(identity, exclude=()):
         for ref in IMPORT_REF.findall(text):
             explicit = ref.startswith('./')  # an explicit path, not a mention, even without a dot
             ref = os.path.normpath(ref.rstrip('.,;:'))
-            if ((not explicit and '/' not in ref and '.' not in ref) or ref.startswith('..') or
-                    ref in seen):
+            if not explicit and '/' not in ref and '.' not in ref:
+                continue  # a bare word is a mention
+            # An import resolves against the directory of the file that holds it.
+            ref = os.path.normpath(os.path.join(os.path.dirname(name), ref))
+            if ref.startswith('..') or ref in seen:
                 continue
             if _covered(ref, barred):
                 continue

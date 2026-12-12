@@ -140,7 +140,7 @@
                      "artifacts": {"output": "/abs/artifacts/<run-id>/review.md"}}}}
 
 20. Linked worktree. When the target repository is a linked worktree, `prepare` follows the
-    `@path` imports (also `@./path`) of the root `CLAUDE.md` and `AGENTS.md` (through the imported files,
+    `@path` imports (also `@./path`) of the root `CLAUDE.md` and `AGENTS.md` (through the imported files, each import resolved against the directory of the file that holds it,
     never reading a file under a host-excluded path, also through a symlink, or one that resolves
     outside the worktree; a bare word such as `@NOTES` is a mention, not an import, while `@./NOTES` is one) and
     names each one that Git ignores and the worktree lacks: "missing on purpose, not a

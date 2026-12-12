@@ -737,7 +737,7 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
             self.assertIn(hint, stopped['reason'])
 
     def linked_worktree(self, agents=None):
-        (self.repo / '.gitignore').write_text('docs/local/\n.claude/local/\nNOTES\n')
+        (self.repo / '.gitignore').write_text('local/\nNOTES\n')
         (self.repo / 'AGENTS.md').write_text(agents or 'See @docs/local/notes.md and @CONTRIBUTING.md.\n'
                                              'Mention @someone and @missing.txt.\n')
         (self.repo / 'CLAUDE.md').write_text('@AGENTS.md\n')
@@ -770,10 +770,17 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['docs/local/notes.md', '.claude/local/hidden.md', 'NOTES'])
 
+    def test_nested_import_resolves_against_the_importing_file(self):
+        tree = self.linked_worktree('See @docs/guide.md.\n')
+        (tree / 'docs').mkdir(exist_ok=True)
+        (tree / 'docs' / 'guide.md').write_text('Then @./local/deep.md and @sibling.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['docs/local/deep.md'])
+
     def test_excluded_and_outside_files_are_not_read_for_imports(self):
         tree = self.linked_worktree('See @docs/private.md and @docs/link.md.\n')
         (tree / 'docs').mkdir(exist_ok=True)
-        (tree / 'docs' / 'private.md').write_text('@docs/local/hidden.md\n')
+        (tree / 'docs' / 'private.md').write_text('@./local/hidden.md\n')
         outside = self.root / 'outside.md'
         outside.write_text('@docs/local/outside-ref.md\n')
         (tree / 'docs' / 'link.md').symlink_to(outside)
@@ -786,12 +793,12 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
     def test_excluded_subtree_and_a_symlink_into_it_are_not_read_for_imports(self):
         tree = self.linked_worktree('See @private/notes.md and @docs/alias.md.\n')
         (tree / 'private').mkdir()
-        (tree / 'private' / 'notes.md').write_text('@docs/local/hidden.md\n')
+        (tree / 'private' / 'notes.md').write_text('@./local/hidden.md\n')
         (tree / 'docs').mkdir(exist_ok=True)
         (tree / 'docs' / 'alias.md').symlink_to(tree / 'private' / 'notes.md')
         identity = {'repository': str(tree)}
         names = [item[0] for item in adapter.missing_instruction_imports(identity)]
-        self.assertIn('docs/local/hidden.md', names)  # control: read without an exclusion
+        self.assertIn('private/local/hidden.md', names)  # control: read without an exclusion
         self.assertEqual(adapter.missing_instruction_imports(identity, exclude=['private']), [])
 
     def test_local_edit_of_a_committed_file_keeps_the_committed_change_under_review(self):

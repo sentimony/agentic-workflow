@@ -178,9 +178,12 @@ def foreign_tracked_paths(identity):
         return []
     repo = identity['repository']
     allowed = {identity.get('record_host'), (identity.get('document') or {}).get('path')}
-    dirty = _git(repo, 'diff', '--name-only', '--no-renames', '-z', 'HEAD', '--')
-    return sorted(os.fsdecode(item) for item in dirty.split(b'\0')
-                  if item and str((Path(repo) / os.fsdecode(item)).resolve()) not in allowed)
+    # Worktree and index sides are listed apart: a staged edit whose working copy matches HEAD again
+    # still differs in the index.
+    dirty = (_git(repo, 'diff', '--name-only', '--no-renames', '-z', 'HEAD', '--') + b'\0' +
+             _git(repo, 'diff', '--cached', '--name-only', '--no-renames', '-z', 'HEAD', '--'))
+    return sorted({os.fsdecode(item) for item in dirty.split(b'\0')
+                   if item and str((Path(repo) / os.fsdecode(item)).resolve()) not in allowed})
 
 
 def committed_paths(identity, context=None):
@@ -204,7 +207,7 @@ def committed_paths(identity, context=None):
 
 
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
-CODE_SPAN = re.compile(r'(```|~~~).*?\1|`[^`\n]*`', re.DOTALL)
+CODE_SPAN = re.compile(r'(```|~~~).*?\1|`(?:[^`\n]|\n(?!\s*\n))*`', re.DOTALL)
 
 
 def missing_instruction_imports(identity, exclude=()):
@@ -233,7 +236,10 @@ def missing_instruction_imports(identity, exclude=()):
             continue
         if _covered(target, barred):
             continue
-        text = (root / name).read_text('utf-8', errors='replace')
+        try:
+            text = (root / name).read_text('utf-8', errors='replace')
+        except OSError:
+            continue  # an unreadable file only narrows this advisory scan
         # Imports inside code spans and fenced blocks are examples; Claude Code skips them too.
         for ref in IMPORT_REF.findall(CODE_SPAN.sub('', text)):
             explicit = ref.startswith(('./', '../'))  # an explicit path, not a mention, even without a dot

@@ -784,6 +784,16 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['local/up.md'])
 
+    def test_multiline_code_span_and_unreadable_import_do_not_break_the_scan(self):
+        tree = self.linked_worktree('See @docs/closed.md and `example\n@local/span.md` and @local/real.md.\n')
+        (tree / 'docs').mkdir(exist_ok=True)
+        closed = tree / 'docs' / 'closed.md'
+        closed.write_text('@local/hidden.md\n')
+        closed.chmod(0)
+        self.addCleanup(closed.chmod, 0o644)
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
     def test_excluded_and_outside_files_are_not_read_for_imports(self):
         tree = self.linked_worktree('See @docs/private.md and @docs/link.md.\n')
         (tree / 'docs').mkdir(exist_ok=True)
@@ -831,6 +841,12 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         context = self.prepare(context={'previous_tree': previous})['context']
         self.assertIn('Foreign local edit on top of a committed change', context)
         self.assertIn('no finding): code.py', context)
+
+    def test_staged_edit_with_a_restored_working_copy_is_still_foreign(self):
+        (self.repo / 'code.py').write_text('staged\n')
+        self.git('add', 'code.py')
+        (self.repo / 'code.py').write_text('line one\n')  # the working copy matches HEAD again
+        self.assertIn('no finding): code.py', self.prepare()['context'])
 
     def test_local_rename_of_a_committed_file_lists_both_ends(self):
         (self.repo / 'code.py').write_text('line one\nline two\n')

@@ -247,6 +247,8 @@ def _strip_code(text):
                 fence = None
             continue
         opened = FENCE_OPEN.match(rest)
+        if opened and opened.group(1)[0] == '`' and '`' in rest[opened.end():]:
+            opened = None  # a backtick fence has no backtick in its info string: this is a code span
         if opened:
             fence = (opened.group(1)[0], len(opened.group(1)), bool(quote))
             continue
@@ -1025,10 +1027,11 @@ def handle(request, stage, with_metrics=False):
                 body += ('\nForeign local change (tracked file modified in the working tree by '
                          'someone else, not part of the committed target; context only, no '
                          'verdict, no finding): ' + _label(path))
-            if foreign_seen and _wants_embed(context, identity, mode):
+            if _wants_embed(context, identity, mode):
                 body += ('\nA reviewer without a shell reads the committed target only through the embedded '
-                         'diff: a foreign file on disk may differ from it, so take no evidence from such a '
-                         'file beyond the diff and record a coverage gap when committed context is missing.')
+                         'diff: a file on disk can differ from it (another session edits tracked files, also '
+                         'after this brief was made), so take no evidence from such a file beyond the diff '
+                         'and record a coverage gap when committed context is missing.')
             for path, copy in missing_instruction_imports(identity, exclude):
                 body += ('\nInstruction import missing on purpose in this linked worktree (ignored by '
                          'Git; not a blocker, record it as a coverage gap): ' + _label(path) +

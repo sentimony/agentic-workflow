@@ -833,8 +833,7 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
                          'state of this path, a deletion included, stays under review; only the local '
                          'edit is context, no verdict, no finding): added.py', context)
 
-    def test_embedded_review_with_a_foreign_file_warns_about_disk_content(self):
-        (self.repo / 'code.py').write_text('someone else\n')
+    def test_embedded_review_warns_about_disk_content_also_on_a_clean_checkout(self):
         warned = self.prepare(context={'embed_diff': True})['context']
         self.assertIn('take no evidence from such a file beyond the diff', warned)
         self.assertNotIn('take no evidence from such a file', self.prepare()['context'])
@@ -865,6 +864,11 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         (self.repo / 'code.py').unlink()
         (self.repo / 'code.py').symlink_to('record.md')
         self.assertIn('no finding): code.py', self.prepare()['context'])
+
+    def test_triple_backtick_code_span_line_is_not_a_fence(self):
+        tree = self.linked_worktree('Intro.\n```@local/example.md``` is an example.\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
 
     def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
         tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')

@@ -851,6 +851,11 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['local/real.md'])
 
+    def test_quoted_fence_ends_with_its_blockquote(self):
+        tree = self.linked_worktree('Intro.\n> ~~~\n> @local/quoted.md\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
     def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
         tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')
         found = adapter.missing_instruction_imports({'repository': str(tree)})

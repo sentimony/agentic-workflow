@@ -248,7 +248,7 @@ def check_intake(receipt, root, repository, head, digest):
             raise ValueError('review does not assess both candidates and name the selected digest')
         verdicts[candidate_id] = verdict[1]
     finding = rf'{round_id}-(?:A|B|both)-F[1-9][0-9]*'
-    ids = re.findall(rf'(?m)^[ \t]*({finding}) \[', text)
+    ids = re.findall(rf'(?m)^[ \t]*(?:\d+[.)][ \t]+)?({finding}) \[', text)
     if verdicts[selected] == 'FINDINGS' and not any(ident.split('-')[1] in (selected, 'both') for ident in ids):
         raise ValueError('selected candidate verdict has no matching finding')
     received = re.fullmatch(rf'Received {round_id}: (.+) Re-review: (?:needed|not needed)',

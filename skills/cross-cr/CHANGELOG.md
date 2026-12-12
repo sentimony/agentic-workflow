@@ -10,6 +10,8 @@
    Transitions past the review loop still await permission without `--auto`. The last automatic round is the one whose `last_automatic` is true before dispatch (`remaining` 0 once recorded, for intake, for an automatic round only: a user-started round past the limit is never it). The loop reads the budget entry of the phase of the round and passes its per-phase limit to `cr-received` with each request. Without a record host the loop feeds the round lines it returned (with the origin rulings) to `round_budget.py` and `cr-received`. A `plan change` route after intake edited the plan itself, with a re-review needed, continues the loop on the changed plan.
 3. `--agent`, `--model` and `--effort` are accepted as the flag form of a reviewer
    group; `--model` without `--agent` keeps the default pair.
+4. The proposal-application check counts a finding header with a numbered-list prefix
+   (`1. R1-A-F1 [Important]`), as `validate` of the review adapter accepts it.
 
 ## [0.0.6] - 2026-12-08
 

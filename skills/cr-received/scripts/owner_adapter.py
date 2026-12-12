@@ -221,11 +221,33 @@ def committed_paths(identity, context=None):
 
 
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
-# A fenced block, or a code span closed by a backtick run of the same length (CommonMark).
-CODE_SPAN = re.compile(r'^[ >]{0,8}(?P<fence>(?P<ch>[`~])(?P=ch){2,})[^\n]*\n.*?'
-                       r'(?:^[ >]{0,8}(?P=fence)(?P=ch)*[ \t]*$|\Z)|'
-                       r'(?<!`)(?P<run>`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)(?P=run)(?!`)',
-                       re.DOTALL | re.MULTILINE)
+# A code span closed by a backtick run of the same length (CommonMark).
+INLINE_SPAN = re.compile(r'(?<!`)(?P<run>`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)(?P=run)(?!`)')
+QUOTE_LINE = re.compile(r'^ {0,3}((?:> ?)*)(.*)$')
+FENCE_OPEN = re.compile(r'^ {0,3}(`{3,}|~{3,})')
+
+
+def _strip_code(text):
+    """Text without fenced blocks and inline code spans, which are examples, not imports.
+
+    A fence closes on a line of the same character and at least the same length; a fence inside a
+    blockquote also ends where the quote ends.
+    """
+    kept, fence = [], None
+    for line in text.split('\n'):
+        quote, rest = QUOTE_LINE.match(line).groups()
+        if fence and fence[2] and not quote:
+            fence = None  # the quote that held the fence has ended
+        if fence:
+            if re.fullmatch(r' {0,3}' + re.escape(fence[0]) + '{' + str(fence[1]) + r',}[ \t]*', rest):
+                fence = None
+            continue
+        opened = FENCE_OPEN.match(rest)
+        if opened:
+            fence = (opened.group(1)[0], len(opened.group(1)), bool(quote))
+            continue
+        kept.append(line)
+    return INLINE_SPAN.sub('', '\n'.join(kept))
 
 
 def _is_file(path):
@@ -273,7 +295,7 @@ def missing_instruction_imports(identity, exclude=()):
         except OSError:
             continue  # an unreadable file only narrows this advisory scan
         # Imports inside code spans and fenced blocks are examples; Claude Code skips them too.
-        for ref in IMPORT_REF.findall(CODE_SPAN.sub('', text)):
+        for ref in IMPORT_REF.findall(_strip_code(text)):
             explicit = ref.startswith(('./', '../'))  # an explicit path, not a mention, even without a dot
             ref = os.path.normpath(ref.rstrip('.,;:'))
             if not explicit and '/' not in ref and '.' not in ref:

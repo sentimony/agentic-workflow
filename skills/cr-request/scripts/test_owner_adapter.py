@@ -814,6 +814,19 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.assertTrue(prepared['accepted'])
         self.assertIn('no finding): code.py', prepared['context'])
 
+    def test_target_without_a_base_keeps_every_committed_file_under_review(self):
+        (self.repo / 'code.py').write_text('someone else\n')
+        envelope = self.request()
+        envelope['target_identity'] = adapter.capture_identity(self.repo, record_host='record.md')
+        context = handle(envelope, 'prepare')['payload']['context']
+        self.assertIn('Foreign local edit on top of a committed change', context)
+        self.assertIn('no finding): code.py', context)
+
+    def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
+        tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
     def test_foreign_edit_that_is_a_symlink_loop_is_still_listed(self):
         (self.repo / 'code.py').unlink()
         (self.repo / 'code.py').symlink_to('code.py')

@@ -19,7 +19,7 @@
    the committed tree with a temporary index, excluding the record host, and rejects
    document drift or untracked files outside the change. Uncommitted edits to tracked files
    do not make a committed target stale: the brief lists them as foreign changes (context,
-   no verdict; a path the committed range also changed keeps that change under review; a local rename lists both paths; in a re-review also a path changed since the previous tree), and the working tree target (item 14) is the way to review them. The
+   no verdict; a path the committed range also changed keeps that change under review, and without a base every committed path does; a local rename lists both paths; in a re-review also a path changed since the previous tree), and the working tree target (item 14) is the way to review them. The
    refusal for untracked files names them and the ways out. HEAD remains provenance; content-preserving
    HEAD changes do not invalidate the tree/document fingerprint. Unknown legacy
    identities stay unavailable.

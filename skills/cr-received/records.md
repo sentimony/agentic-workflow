@@ -49,7 +49,8 @@ one for the current tree. The current tree matches the reviewed target when HEAD
 base, the included paths, the uncommitted state, and `Tree` all match. For a committed-tree
 target another session's edits to tracked files are foreign changes outside the identity (review
 target definition, "Others' changes"): they stay out of `Uncommitted state`, and only an edit to a path a finding cites
-moves that finding to a recheck. Any
+needs a recheck, made against the committed version of that path (`git show HEAD:<path>`), never against
+the foreign local edit. Any
 difference moves the affected findings to a recheck against current code. Every
 disposition is bound to the current `Tree`: after any edit, earlier decisions on other
 records stand only once rechecked against the new fingerprint.

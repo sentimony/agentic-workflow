@@ -198,8 +198,11 @@ def foreign_tracked_paths(identity):
 
 def committed_paths(identity, context=None):
     """Paths changed in the committed range (base to HEAD), and in a re-review since the previous
-    tree; empty without either. A path counts when any of the two boundaries changed it."""
+    tree; a path counts when any of the two boundaries changed it. None without a base: the whole
+    committed tree is the target, so every committed path stays under review."""
     repo = identity['repository']
+    if not identity.get('base'):
+        return None  # no boundary: the whole committed tree is under review
     starts = [identity.get('base')]
     previous = (context or {}).get('previous_tree')
     if isinstance(previous, str) and FULL_HEX.fullmatch(previous):
@@ -218,8 +221,10 @@ def committed_paths(identity, context=None):
 
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
 # A fenced block, or a code span closed by a backtick run of the same length (CommonMark).
-CODE_SPAN = re.compile(r'^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[`~]*[ \t]*$|\Z)|'
-                       r'(?<!`)(`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)\2(?!`)', re.DOTALL | re.MULTILINE)
+CODE_SPAN = re.compile(r'^ {0,3}(?P<fence>(?P<ch>[`~])(?P=ch){2,})[^\n]*\n.*?'
+                       r'(?:^ {0,3}(?P=fence)(?P=ch)*[ \t]*$|\Z)|'
+                       r'(?<!`)(?P<run>`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)(?P=run)(?!`)',
+                       re.DOTALL | re.MULTILINE)
 
 
 def _is_file(path):
@@ -984,7 +989,7 @@ def handle(request, stage, with_metrics=False):
                          'coverage gap, do not read): ' + _label(path))
             committed = committed_paths(identity, context)
             for path in foreign_tracked_paths(identity):
-                if path in committed:
+                if committed is None or path in committed:
                     body += ('\nForeign local edit on top of a committed change (the committed '
                              'version of this file stays under review; only the local edit is '
                              'context, no verdict, no finding): ' + _label(path))

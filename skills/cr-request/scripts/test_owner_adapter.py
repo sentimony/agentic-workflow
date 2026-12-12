@@ -870,6 +870,21 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['local/real.md'])
 
+    def test_nested_quote_fence_ends_when_the_inner_quote_ends(self):
+        tree = self.linked_worktree('Intro.\n> > ~~~\n> > @local/q.md\n> See @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_embedded_brief_gives_one_instruction_about_files_and_none_for_a_working_target(self):
+        context = self.prepare(context={'embed_diff': True})['context']
+        self.assertIn('read files with the file tools for context only', context)
+        self.assertIn('take no evidence from such a file beyond the diff', context)
+        envelope = self.request({'embed_diff': True, 'target': 'working'})
+        envelope['target_identity'] = adapter.capture_identity(
+            self.repo, record_host='record.md', base=self.base, target='working')
+        working = handle(envelope, 'prepare')['payload']['context']
+        self.assertNotIn('take no evidence from such a file', working)
+
     def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
         tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')
         found = adapter.missing_instruction_imports({'repository': str(tree)})

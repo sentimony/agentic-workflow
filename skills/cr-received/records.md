@@ -46,7 +46,10 @@ The tree fingerprint comes from the `## Committed tree` recipe in
 
 Keep one record for the reviewed target (`Tree` from the review when it states one) and
 one for the current tree. The current tree matches the reviewed target when HEAD, the
-base, the included paths, the uncommitted state, and `Tree` all match. Any
+base, the included paths, the uncommitted state, and `Tree` all match. For a committed-tree
+target another session's edits to tracked files are foreign changes outside the identity (review
+target definition, "Others' changes"): they stay out of `Uncommitted state`, and only an edit to a path a finding cites
+moves that finding to a recheck. Any
 difference moves the affected findings to a recheck against current code. Every
 disposition is bound to the current `Tree`: after any edit, earlier decisions on other
 records stand only once rechecked against the new fingerprint.

@@ -804,9 +804,15 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.assertEqual([item[0] for item in found], ['local/real.md'])
 
     def test_longer_fence_and_symlink_loop_do_not_break_the_scan(self):
-        tree = self.linked_worktree('See ````\n```\n@local/inner.md\n```\n````\nand @local/real.md.\n')
+        tree = self.linked_worktree('See below.\n````\n```\n@local/inner.md\nexample ```` still code\n@local/more.md\n````\nand @local/real.md.\n')
         found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_staged_deletion_with_the_file_left_on_disk_is_foreign_not_stray(self):
+        self.git('rm', '-q', '--cached', 'code.py')
+        prepared = self.prepare()
+        self.assertTrue(prepared['accepted'])
+        self.assertIn('no finding): code.py', prepared['context'])
 
     def test_foreign_edit_that_is_a_symlink_loop_is_still_listed(self):
         (self.repo / 'code.py').unlink()

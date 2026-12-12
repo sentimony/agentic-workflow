@@ -156,10 +156,14 @@ def check_identity(identity, allowed_untracked=()):
     # listed in the brief as foreign changes (foreign_tracked_paths). Untracked files still stop.
     allowed = {identity.get('record_host'), (document or {}).get('path')}
     untracked = _git(current['repository'], 'ls-files', '--others', '--exclude-standard', '-z')
+    # A path that HEAD tracks but the index dropped (git rm --cached) is a foreign edit, not stray.
+    in_head = {os.fsdecode(item) for item in
+               _git(current['repository'], 'ls-tree', '-r', '--name-only', '-z', 'HEAD').split(b'\0') if item}
     stray = []
     for item in untracked.split(b'\0'):
         name = os.fsdecode(item)
-        if (item and str((Path(current['repository']) / name).resolve()) not in allowed
+        if (item and name not in in_head
+                and str((Path(current['repository']) / name).resolve()) not in allowed
                 and not _covered(name, allowed_untracked)):
             stray.append(name)
     if stray:
@@ -214,7 +218,8 @@ def committed_paths(identity, context=None):
 
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
 # A fenced block, or a code span closed by a backtick run of the same length (CommonMark).
-CODE_SPAN = re.compile(r'(`{3,}|~{3,}).*?\1|(?<!`)(`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)\2(?!`)', re.DOTALL)
+CODE_SPAN = re.compile(r'^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[`~]*[ \t]*$|\Z)|'
+                       r'(?<!`)(`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)\2(?!`)', re.DOTALL | re.MULTILINE)
 
 
 def _is_file(path):

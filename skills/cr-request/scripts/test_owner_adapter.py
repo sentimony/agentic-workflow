@@ -806,6 +806,18 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
                          'someone else, not part of the committed target; context only, no '
                          'verdict, no finding): code.py', context)
 
+    def test_re_review_delta_that_restores_the_base_keeps_the_fix_under_review(self):
+        (self.repo / 'code.py').write_text('line one\nline two\n')
+        self.commit('Change')
+        previous = self.git('rev-parse', 'HEAD^{tree}')
+        (self.repo / 'code.py').write_text('line one\n')  # the fix restores the base content
+        self.commit('Fix')
+        (self.repo / 'code.py').write_text('someone else\n')
+        self.assertNotIn('Foreign local edit on top', self.prepare()['context'])
+        context = self.prepare(context={'previous_tree': previous})['context']
+        self.assertIn('Foreign local edit on top of a committed change', context)
+        self.assertIn('no finding): code.py', context)
+
     def test_local_rename_of_a_committed_file_lists_both_ends(self):
         (self.repo / 'code.py').write_text('line one\nline two\n')
         self.commit('Change')
@@ -819,6 +831,10 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         envelope = self.request()
         del envelope['stage']
         with self.assertRaisesRegex(ValueError, 'incompatible owner adapter envelope: missing field stage'):
+            handle(envelope, 'prepare')
+        envelope = self.request()
+        del envelope['payload']
+        with self.assertRaisesRegex(ValueError, 'missing envelope field payload'):
             handle(envelope, 'prepare')
         envelope = self.request()
         envelope['owner_id'] = 'other'

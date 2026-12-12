@@ -33,7 +33,7 @@ issue -> specify -> plan-craft -> implement -> verify -> cr-request -> cr-receiv
    review, including re-review. It occupies the selected review slot. Every completed
    external round goes through `cr-received`, including zero-finding rounds. Invoked
    standalone, it runs that intake and the repeat rounds itself, up to ten automatic
-   rounds per phase. Spec and per-task reviews retain their original review path.
+   rounds per phase; an orchestrated invocation keeps its owner's round limit. Spec and per-task reviews retain their original review path.
 6. `reverse-cross-cr` is an explicitly selected fix option for a plan task, an open
    finding, or a failed verification claim. Its comparison uses decision-only
    `cr-received` before any host application. Its proposal review cannot satisfy a

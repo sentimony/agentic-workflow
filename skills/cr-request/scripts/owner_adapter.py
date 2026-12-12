@@ -183,13 +183,24 @@ def foreign_tracked_paths(identity):
                   if item and str((Path(repo) / os.fsdecode(item)).resolve()) not in allowed)
 
 
-def committed_paths(identity):
-    """Paths changed in the committed range (base to HEAD); empty without a base."""
-    base = identity.get('base')
-    if not base:
-        return set()
-    out = _git(identity['repository'], 'diff', '--name-only', '-z', base, 'HEAD', '--')
-    return {os.fsdecode(item) for item in out.split(b'\0') if item}
+def committed_paths(identity, context=None):
+    """Paths changed in the committed range (base to HEAD), and in a re-review since the previous
+    tree; empty without either. A path counts when any of the two boundaries changed it."""
+    repo = identity['repository']
+    starts = [identity.get('base')]
+    previous = (context or {}).get('previous_tree')
+    if isinstance(previous, str) and FULL_HEX.fullmatch(previous):
+        starts.append(previous)
+    found = set()
+    for start in starts:
+        if not start:
+            continue
+        try:
+            out = _git(repo, 'diff', '--name-only', '--no-renames', '-z', start, 'HEAD', '--')
+        except ValueError:
+            continue  # a previous tree this checkout lacks: the base boundary still applies
+        found.update(os.fsdecode(item) for item in out.split(b'\0') if item)
+    return found
 
 
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\./)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
@@ -820,6 +831,8 @@ def _validate_request(request, stage):
                          ', '.join(sorted(map(str, set(request) - allowed))))
     context = request.get('owner_context', {})
     payload = request.get('payload')
+    if 'payload' not in request:
+        raise ValueError('missing envelope field payload')
     if not isinstance(context, dict) or not isinstance(payload, dict):
         raise ValueError('owner context and payload must be objects')
     want = {'assignment'} if stage == 'prepare' else {'result'}
@@ -932,7 +945,7 @@ def handle(request, stage, with_metrics=False):
             for path in exclude:
                 body += ('\nExcluded by the host (untracked, not part of the change; '
                          'coverage gap, do not read): ' + _label(path))
-            committed = committed_paths(identity)
+            committed = committed_paths(identity, context)
             for path in foreign_tracked_paths(identity):
                 if path in committed:
                     body += ('\nForeign local edit on top of a committed change (the committed '

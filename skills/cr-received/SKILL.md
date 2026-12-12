@@ -326,9 +326,8 @@ otherwise count the `Round review` lines by hand, leaving out each round that fo
 `Ruling: round R<n> started by the user past the limit` line and each round whose recorded
 origin is `user-started` or `external`. One round
 count the user gave explicitly covers both phases together. A calling review path that
-states its own default per-phase limit passes it with the request, with the flag whether this
-round is the last allowed automatic one, computed before dispatch; the limit replaces three here,
-the flag decides the decision-only round, and a count the user gave still wins.
+states its own default per-phase limit passes it with the request; it replaces three here
+(a path without its own limit keeps three), and a count the user gave still wins.
 
 ## 9. Journal
 

@@ -20,13 +20,14 @@ the findings intake stage for decisions on an existing report.
 1. Follow the installed [target selection](../cr-request/target.md), [fingerprint](../cr-request/tree-fingerprint.md)
    and [phase budgets](../cr-request/round-budgets.md). Pin one boundary and use it for all
    selected reviewers. The [review contract](../cr-request/SKILL.md) governs intent, risk,
-   review units, re-review status, artifacts and the Round rule. The default limit of this
-   path is ten automatic rounds per phase in place of three: read the budget with
+   review units, re-review status, artifacts and the Round rule. The default limit of a
+   standalone invocation is ten automatic rounds per phase in place of three: read the budget with
    `../cr-request/scripts/round_budget.py --phase-limit 10`, and decide from the JSON entry of the
-   phase of this round (`document` for a plan, `code` for an implementation): its `automatic_allowed`
-   and `last_automatic`, since the exit code is nonzero when either phase is exhausted. A round count the user gave explicitly still wins.
-   On a budget stop, dispatch nothing. Keep the last authorized automatic round
-   decision-only.
+   phase of this round (`document` for a plan, `code` for an implementation), since the exit code is
+   nonzero when either phase is exhausted. An orchestrated invocation keeps its owner's limit and reads
+   the budget without `--phase-limit`. A round count the user gave explicitly still wins.
+   On a budget stop, dispatch nothing, except the one user-started round past the limit that the Round
+   rule allows. Keep the last authorized automatic round decision-only.
 2. With a Codex or Claude Code host, the default candidates are the opposite family and
    Antigravity. An explicit list of families, each with an optional model and effort,
    replaces the defaults. `--agent <family> [--model <model>] [--effort <level>]` is the
@@ -67,16 +68,15 @@ the findings intake stage for decisions on an existing report.
 A standalone invocation owns its review loop with or without `--auto`: it sends each
 completed round to `cr-received` in the same turn and, when intake returns
 `Re-review: needed`, starts the next round itself on the new pin, up to the limit of
-step 1, which it passes to `cr-received` with each request as the per-phase limit together with
-the `last_automatic` flag computed before dispatch, so intake and dispatch agree on the last allowed
-automatic round. Rounds it starts this way are `origin automatic`. Report every round as it
+step 1, which it passes to `cr-received` with each request as the per-phase limit, so intake and
+dispatch agree on the last allowed automatic round. Rounds it starts this way are `origin automatic`. Report every round as it
 completes. Stop the loop for a budget stop, an `UNAVAILABLE` round, an escalation or a
-question from intake, a `Route` of `spec change` or `plan change`, or the user's word to
-stop. Without `--auto`, any transition past the loop (verification, finalization)
+question from intake, a `Route` of `spec change`, a `Route` of `plan change` that leaves the plan unchanged, or the
+user's word to stop. A `plan change` after intake edited the plan itself with `Re-review: needed` is the
+changed plan that needs a fresh review: the next round reviews it. Without `--auto`, any transition past the loop (verification, finalization)
 awaits permission. With `--auto`, pass the flag to `cr-received` under current
 authority. An orchestrated invocation returns the evidence and pending
-intake to its owner, with the per-phase limit and the `last_automatic` flag it computed, and the owner
-runs the stage once with both. For an external plan review, the
+intake to its owner, which runs the stage once under its own round limit. For an external plan review, the
 trusted issue workflow callback marks a completed archive with `review_intake: true`.
 Record origin from the current invocation.
 Intake owns the `Route` decision. Use the [workflow index](../agentic-workflow/SKILL.md)

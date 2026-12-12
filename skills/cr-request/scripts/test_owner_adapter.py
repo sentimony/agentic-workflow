@@ -803,6 +803,16 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['local/real.md'])
 
+    def test_longer_fence_and_symlink_loop_do_not_break_the_scan(self):
+        tree = self.linked_worktree('See ````\n```\n@local/inner.md\n```\n````\nand @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_foreign_edit_that_is_a_symlink_loop_is_still_listed(self):
+        (self.repo / 'code.py').unlink()
+        (self.repo / 'code.py').symlink_to('code.py')
+        self.assertIn('no finding): code.py', self.prepare()['context'])
+
     def test_excluded_and_outside_files_are_not_read_for_imports(self):
         tree = self.linked_worktree('See @docs/private.md and @docs/link.md.\n')
         (tree / 'docs').mkdir(exist_ok=True)

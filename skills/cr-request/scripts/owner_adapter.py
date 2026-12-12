@@ -182,8 +182,14 @@ def foreign_tracked_paths(identity):
     # still differs in the index.
     dirty = (_git(repo, 'diff', '--name-only', '--no-renames', '-z', 'HEAD', '--') + b'\0' +
              _git(repo, 'diff', '--cached', '--name-only', '--no-renames', '-z', 'HEAD', '--'))
-    return sorted({os.fsdecode(item) for item in dirty.split(b'\0')
-                   if item and str((Path(repo) / os.fsdecode(item)).resolve()) not in allowed})
+    def resolved(item):
+        try:
+            return str((Path(repo) / item).resolve())
+        except (OSError, RuntimeError):
+            return item  # a symlink loop or an inaccessible path: keep the Git path as it is
+
+    return sorted({name for name in map(os.fsdecode, dirty.split(b'\0'))
+                   if name and resolved(name) not in allowed})
 
 
 def committed_paths(identity, context=None):
@@ -208,7 +214,7 @@ def committed_paths(identity, context=None):
 
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
 # A fenced block, or a code span closed by a backtick run of the same length (CommonMark).
-CODE_SPAN = re.compile(r'(```|~~~).*?\1|(?<!`)(`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)\2(?!`)', re.DOTALL)
+CODE_SPAN = re.compile(r'(`{3,}|~{3,}).*?\1|(?<!`)(`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)\2(?!`)', re.DOTALL)
 
 
 def _is_file(path):

@@ -222,8 +222,8 @@ def committed_paths(identity, context=None):
 
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
 # A fenced block, or a code span closed by a backtick run of the same length (CommonMark).
-CODE_SPAN = re.compile(r'^ {0,3}(?P<fence>(?P<ch>[`~])(?P=ch){2,})[^\n]*\n.*?'
-                       r'(?:^ {0,3}(?P=fence)(?P=ch)*[ \t]*$|\Z)|'
+CODE_SPAN = re.compile(r'^[ >]{0,8}(?P<fence>(?P<ch>[`~])(?P=ch){2,})[^\n]*\n.*?'
+                       r'(?:^[ >]{0,8}(?P=fence)(?P=ch)*[ \t]*$|\Z)|'
                        r'(?<!`)(?P<run>`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)(?P=run)(?!`)',
                        re.DOTALL | re.MULTILINE)
 

@@ -24,8 +24,8 @@ the findings intake stage for decisions on an existing report.
    standalone invocation is ten automatic rounds per phase in place of three: read the budget with
    `../cr-request/scripts/round_budget.py --phase-limit 10`, and decide from the JSON entry of the
    phase of this round (`document` for a plan, `code` for an implementation), since the exit code is
-   nonzero when either phase is exhausted. An orchestrated invocation keeps its owner's limit and reads
-   the budget without `--phase-limit`. A round count the user gave explicitly still wins.
+   nonzero when either phase is exhausted. An orchestrated invocation keeps its owner's limit: it reads
+   the budget with the owner's limit as `--phase-limit <n>`, or without the flag (three) when the owner has none. A round count the user gave explicitly still wins.
    On a budget stop, dispatch nothing, except the one user-started round past the limit that the Round
    rule allows. Keep the last authorized automatic round decision-only: it is the one whose `last_automatic` is true
    before its dispatch, which `cr-received` reads as `remaining` 0 once the round is recorded, for an automatic round only: a user-started round past the limit is never it. Without a record host,

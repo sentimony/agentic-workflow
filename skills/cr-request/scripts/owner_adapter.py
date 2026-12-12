@@ -187,10 +187,12 @@ def foreign_tracked_paths(identity):
     dirty = (_git(repo, 'diff', '--name-only', '--no-renames', '-z', 'HEAD', '--') + b'\0' +
              _git(repo, 'diff', '--cached', '--name-only', '--no-renames', '-z', 'HEAD', '--'))
     def resolved(item):
+        # Resolve the directory only: a tracked file replaced by a symlink is itself the changed path.
+        path = Path(repo) / item
         try:
-            return str((Path(repo) / item).resolve())
+            return str(path.parent.resolve() / path.name)
         except (OSError, RuntimeError):
-            return item  # a symlink loop or an inaccessible path: keep the Git path as it is
+            return item  # an inaccessible directory: keep the Git path as it is
 
     return sorted({name for name in map(os.fsdecode, dirty.split(b'\0'))
                    if name and resolved(name) not in allowed})
@@ -239,7 +241,9 @@ def _strip_code(text):
         if fence and fence[2] and not quote:
             fence = None  # the quote that held the fence has ended
         if fence:
-            if re.fullmatch(r' {0,3}' + re.escape(fence[0]) + '{' + str(fence[1]) + r',}[ \t]*', rest):
+            # A fence outside a quote closes on the raw line, so a quoted fence line inside it stays content.
+            candidate = rest if fence[2] else line
+            if re.fullmatch(r' {0,3}' + re.escape(fence[0]) + '{' + str(fence[1]) + r',}[ \t]*', candidate):
                 fence = None
             continue
         opened = FENCE_OPEN.match(rest)

@@ -856,6 +856,16 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['local/real.md'])
 
+    def test_quoted_fence_line_inside_a_plain_fence_stays_content(self):
+        tree = self.linked_worktree('Intro.\n~~~\n> ~~~\n@local/example.md\n~~~\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_tracked_file_replaced_by_a_symlink_to_the_record_host_is_still_foreign(self):
+        (self.repo / 'code.py').unlink()
+        (self.repo / 'code.py').symlink_to('record.md')
+        self.assertIn('no finding): code.py', self.prepare()['context'])
+
     def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
         tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')
         found = adapter.missing_instruction_imports({'repository': str(tree)})

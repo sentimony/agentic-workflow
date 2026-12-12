@@ -143,6 +143,6 @@
     `@path` imports (also `@./path`) of the root `CLAUDE.md` and `AGENTS.md` (through the imported files, skipping code spans and fenced blocks, each import resolved against the directory of the file that holds it,
     never reading a file under a host-excluded path, also through a symlink, or one that resolves
     outside the worktree; a bare word such as `@NOTES` is a mention, not an import, while `@./NOTES` is one) and
-    names each one that Git ignores and the worktree lacks: "missing on purpose, not a
+    names each one that Git ignores (repository rules or the user's global excludes) and the worktree lacks: "missing on purpose, not a
     blocker, coverage gap", with the copy in the main checkout when it exists. The brief
     tells the reviewer that a missing imported instruction file is a coverage gap.

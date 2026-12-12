@@ -510,6 +510,11 @@ class EmbeddedDiffTests(unittest.TestCase):
         self.repo.mkdir()
         self.env = {'HOME': str(self.root), 'PATH': '/usr/bin:/bin',
                     'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null'}
+        # The advisory ignore check of the import scan reads the user's global excludes: keep them out.
+        isolated = mock.patch.dict(os.environ, {'HOME': str(self.root),
+                                                'XDG_CONFIG_HOME': str(self.root / 'no-xdg')})
+        isolated.start()
+        self.addCleanup(isolated.stop)
         self.git('init', '-q')
         (self.repo / 'code.py').write_text('line one\n')
         (self.repo / 'record.md').write_text('record\n')
@@ -884,6 +889,20 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
             self.repo, record_host='record.md', base=self.base, target='working')
         working = handle(envelope, 'prepare')['payload']['context']
         self.assertNotIn('take no evidence from such a file', working)
+
+    def test_inner_quote_marker_does_not_close_an_outer_quoted_fence(self):
+        tree = self.linked_worktree('Intro.\n> ~~~\n> > ~~~\n> @local/example.md\n> ~~~\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_import_ignored_by_the_global_excludes_is_named(self):
+        tree = self.linked_worktree('See @globalonly.md.\n')
+        config = self.root / 'xdg'
+        (config / 'git').mkdir(parents=True)
+        (config / 'git' / 'ignore').write_text('globalonly.md\n')
+        with mock.patch.dict(os.environ, {'HOME': str(self.root), 'XDG_CONFIG_HOME': str(config)}):
+            found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['globalonly.md'])
 
     def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
         tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')

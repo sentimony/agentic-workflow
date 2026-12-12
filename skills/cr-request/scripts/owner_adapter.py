@@ -243,7 +243,9 @@ def _strip_code(text):
             fence = None  # the quote that held the fence has ended
         if fence:
             # A fence outside a quote closes on the raw line, so a quoted fence line inside it stays content.
-            candidate = rest if fence[2] and depth >= fence[2] else line
+            # A quoted fence closes after exactly as many quote markers as it opened with.
+            stripped = re.match(r'^ {0,3}(?:> ?){%d}(.*)$' % fence[2], line)
+            candidate = stripped.group(1) if fence[2] and stripped else line
             if re.fullmatch(r' {0,3}' + re.escape(fence[0]) + '{' + str(fence[1]) + r',}[ \t]*', candidate):
                 fence = None
             continue
@@ -255,6 +257,20 @@ def _strip_code(text):
             continue
         kept.append(line)
     return INLINE_SPAN.sub('', '\n'.join(kept))
+
+
+def _ignored(root, ref):
+    """Whether Git ignores `ref`, by the repository rules and the user's global excludes.
+
+    Advisory only (it feeds a coverage-gap note), so unlike the identity commands it does not run
+    with a hermetic environment: the user's own global ignore file counts as well.
+    """
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith('GIT_') or key in ('GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM')}
+    env.setdefault('PATH', '/usr/bin:/bin')
+    done = subprocess.run(['/usr/bin/git', '--no-optional-locks', '-C', str(root), 'check-ignore', '-q', '--', ref],
+                          env=env, capture_output=True, check=False)
+    return done.returncode == 0
 
 
 def _is_file(path):
@@ -316,9 +332,7 @@ def missing_instruction_imports(identity, exclude=()):
             if _is_file(root / ref):
                 queue.append(ref)
             elif not _exists(root / ref) and ref not in [item[0] for item in found]:
-                try:
-                    _git(root, 'check-ignore', '-q', '--', ref)
-                except ValueError:
+                if not _ignored(root, ref):
                     continue
                 copy = main / ref if main is not None and _is_file(main / ref) else None
                 found.append((ref, str(copy) if copy else None))

@@ -989,15 +989,20 @@ def handle(request, stage, with_metrics=False):
                 body += ('\nExcluded by the host (untracked, not part of the change; '
                          'coverage gap, do not read): ' + _label(path))
             committed = committed_paths(identity, context)
-            for path in foreign_tracked_paths(identity):
+            foreign_seen = foreign_tracked_paths(identity)
+            for path in foreign_seen:
                 if path in committed:
                     body += ('\nForeign local edit on top of a committed change (the committed '
-                             'version of this file stays under review; only the local edit is '
-                             'context, no verdict, no finding): ' + _label(path))
+                             'state of this path, a deletion included, stays under review; only '
+                             'the local edit is context, no verdict, no finding): ' + _label(path))
                     continue
                 body += ('\nForeign local change (tracked file modified in the working tree by '
                          'someone else, not part of the committed target; context only, no '
                          'verdict, no finding): ' + _label(path))
+            if foreign_seen and _wants_embed(context, identity, mode):
+                body += ('\nA reviewer without a shell reads the committed target only through the embedded '
+                         'diff: a foreign file on disk may differ from it, so take no evidence from such a '
+                         'file beyond the diff and record a coverage gap when committed context is missing.')
             for path, copy in missing_instruction_imports(identity, exclude):
                 body += ('\nInstruction import missing on purpose in this linked worktree (ignored by '
                          'Git; not a blocker, record it as a coverage gap): ' + _label(path) +

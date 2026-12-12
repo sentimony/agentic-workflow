@@ -829,9 +829,22 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         envelope['target_identity'] = adapter.capture_identity(self.repo, record_host='record.md')
         context = handle(envelope, 'prepare')['payload']['context']
         self.assertIn('no finding): added.py', context)
-        self.assertNotIn('Foreign local edit on top of a committed change (the committed version of '
-                         'this file stays under review; only the local edit is context, no verdict, '
-                         'no finding): added.py', context)
+        self.assertNotIn('Foreign local edit on top of a committed change (the committed '
+                         'state of this path, a deletion included, stays under review; only the local '
+                         'edit is context, no verdict, no finding): added.py', context)
+
+    def test_embedded_review_with_a_foreign_file_warns_about_disk_content(self):
+        (self.repo / 'code.py').write_text('someone else\n')
+        warned = self.prepare(context={'embed_diff': True})['context']
+        self.assertIn('take no evidence from such a file beyond the diff', warned)
+        self.assertNotIn('take no evidence from such a file', self.prepare()['context'])
+
+    def test_deleted_then_restored_path_keeps_the_committed_deletion_under_review(self):
+        self.git('rm', '-q', 'code.py')
+        self.commit('Delete')
+        (self.repo / 'code.py').write_text('back\n')
+        self.git('add', 'code.py')
+        self.assertIn('a deletion included', self.prepare()['context'])
 
     def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
         tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')
@@ -872,9 +885,9 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.commit('Change')
         (self.repo / 'code.py').write_text('someone else\n')
         context = self.prepare()['context']
-        self.assertIn('Foreign local edit on top of a committed change (the committed version of '
-                      'this file stays under review; only the local edit is context, no verdict, '
-                      'no finding): code.py', context)
+        self.assertIn('Foreign local edit on top of a committed change (the committed '
+                      'state of this path, a deletion included, stays under review; only the local '
+                      'edit is context, no verdict, no finding): code.py', context)
         self.assertNotIn('Foreign local change (tracked file modified in the working tree by '
                          'someone else, not part of the committed target; context only, no '
                          'verdict, no finding): code.py', context)
@@ -902,8 +915,8 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.commit('Change')
         self.git('mv', 'code.py', 'moved.py')
         context = self.prepare()['context']
-        self.assertIn('committed change (the committed version of this file stays under review; '
-                      'only the local edit is context, no verdict, no finding): code.py', context)
+        self.assertIn('committed change (the committed state of this path, a deletion '
+                      'included, stays under review; only the local edit is context, no verdict, no finding): code.py', context)
         self.assertIn('no finding): moved.py', context)
 
     def test_envelope_without_a_required_field_names_it(self):

@@ -794,6 +794,15 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['local/real.md'])
 
+    def test_double_backtick_span_and_closed_directory_do_not_break_the_scan(self):
+        tree = self.linked_worktree('See `` `@local/one.md` `` and ``@local/two.md`` and @private/notes.md and @local/real.md.\n')
+        (tree / 'private').mkdir()
+        (tree / 'private' / 'notes.md').write_text('x\n')
+        (tree / 'private').chmod(0)
+        self.addCleanup((tree / 'private').chmod, 0o755)
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
     def test_excluded_and_outside_files_are_not_read_for_imports(self):
         tree = self.linked_worktree('See @docs/private.md and @docs/link.md.\n')
         (tree / 'docs').mkdir(exist_ok=True)

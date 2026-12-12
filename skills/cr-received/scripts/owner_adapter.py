@@ -207,7 +207,22 @@ def committed_paths(identity, context=None):
 
 
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
-CODE_SPAN = re.compile(r'(```|~~~).*?\1|`(?:[^`\n]|\n(?!\s*\n))*`', re.DOTALL)
+# A fenced block, or a code span closed by a backtick run of the same length (CommonMark).
+CODE_SPAN = re.compile(r'(```|~~~).*?\1|(?<!`)(`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)\2(?!`)', re.DOTALL)
+
+
+def _is_file(path):
+    try:
+        return path.is_file()
+    except OSError:
+        return False  # an inaccessible parent only narrows this advisory scan
+
+
+def _exists(path):
+    try:
+        return path.exists()
+    except OSError:
+        return True  # unknown: never report a gap for a path that cannot be checked
 
 
 def missing_instruction_imports(identity, exclude=()):
@@ -227,12 +242,12 @@ def missing_instruction_imports(identity, exclude=()):
     queue, seen, found = ['CLAUDE.md', 'AGENTS.md'], set(), []
     while queue and len(seen) < 50:
         name = queue.pop(0)
-        if name in seen or _covered(name, barred) or not (root / name).is_file():
+        if name in seen or _covered(name, barred) or not _is_file(root / name):
             continue
         seen.add(name)
         try:
             target = str((root / name).resolve().relative_to(real_root))
-        except ValueError:
+        except (ValueError, OSError):
             continue
         if _covered(target, barred):
             continue
@@ -252,14 +267,14 @@ def missing_instruction_imports(identity, exclude=()):
                 continue
             if _covered(ref, barred):
                 continue
-            if (root / ref).is_file():
+            if _is_file(root / ref):
                 queue.append(ref)
-            elif not (root / ref).exists() and ref not in [item[0] for item in found]:
+            elif not _exists(root / ref) and ref not in [item[0] for item in found]:
                 try:
                     _git(root, 'check-ignore', '-q', '--', ref)
                 except ValueError:
                     continue
-                copy = main / ref if main is not None and (main / ref).is_file() else None
+                copy = main / ref if main is not None and _is_file(main / ref) else None
                 found.append((ref, str(copy) if copy else None))
     return found
 

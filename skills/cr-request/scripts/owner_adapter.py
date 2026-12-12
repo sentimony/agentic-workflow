@@ -178,7 +178,7 @@ def foreign_tracked_paths(identity):
         return []
     repo = identity['repository']
     allowed = {identity.get('record_host'), (identity.get('document') or {}).get('path')}
-    dirty = _git(repo, 'diff', '--name-only', '-z', 'HEAD', '--')
+    dirty = _git(repo, 'diff', '--name-only', '--no-renames', '-z', 'HEAD', '--')
     return sorted(os.fsdecode(item) for item in dirty.split(b'\0')
                   if item and str((Path(repo) / os.fsdecode(item)).resolve()) not in allowed)
 
@@ -223,8 +223,10 @@ def missing_instruction_imports(identity, exclude=()):
             continue
         text = (root / name).read_text('utf-8', errors='replace')
         for ref in IMPORT_REF.findall(text):
+            explicit = ref.startswith('./')  # an explicit path, not a mention, even without a dot
             ref = os.path.normpath(ref.rstrip('.,;:'))
-            if ('/' not in ref and '.' not in ref) or ref.startswith('..') or ref in seen:
+            if ((not explicit and '/' not in ref and '.' not in ref) or ref.startswith('..') or
+                    ref in seen):
                 continue
             if _covered(ref, barred):
                 continue
@@ -800,9 +802,16 @@ def _finish_execution(request, context, result, stage):
 def _validate_request(request, stage):
     expected = {'schema_version': 1, 'protocol_version': VERSION, 'owner_id': OWNER_ID,
                 'adapter_id': ADAPTER_ID, 'contract_version': VERSION, 'stage': stage}
-    if (not isinstance(request, dict) or stage not in CAPABILITIES or
-            any(type(request.get(k)) is not type(v) or request[k] != v for k, v in expected.items())):
-        raise ValueError('incompatible owner adapter envelope')
+    problems = []
+    if isinstance(request, dict):
+        for key, value in expected.items():
+            if key not in request:
+                problems.append('missing field ' + key)
+            elif type(request[key]) is not type(value) or request[key] != value:
+                problems.append('field ' + key + ' has an unexpected value')
+    if not isinstance(request, dict) or stage not in CAPABILITIES or problems:
+        raise ValueError('incompatible owner adapter envelope' +
+                         (': ' + '; '.join(problems) if problems else ''))
     allowed = set(expected) | {'task_kind', 'host', 'role', 'operation', 'profile',
         'target_identity', 'owner_context', 'task_selection', 'task_id', 'session_id',
         'run_id', 'provider_id', 'model', 'effort', 'origin', 'resources', 'payload'}

@@ -75,7 +75,8 @@ question from intake, a `Route` of `spec change` or `plan change`, or the user's
 stop. Without `--auto`, any transition past the loop (verification, finalization)
 awaits permission. With `--auto`, pass the flag to `cr-received` under current
 authority. An orchestrated invocation returns the evidence and pending
-intake to its owner, which runs the stage once. For an external plan review, the
+intake to its owner, with the per-phase limit and the `last_automatic` flag it computed, and the owner
+runs the stage once with both. For an external plan review, the
 trusted issue workflow callback marks a completed archive with `review_intake: true`.
 Record origin from the current invocation.
 Intake owns the `Route` decision. Use the [workflow index](../agentic-workflow/SKILL.md)

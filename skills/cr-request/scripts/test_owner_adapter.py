@@ -737,7 +737,7 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
             self.assertIn(hint, stopped['reason'])
 
     def linked_worktree(self, agents=None):
-        (self.repo / '.gitignore').write_text('docs/local/\n.claude/local/\n')
+        (self.repo / '.gitignore').write_text('docs/local/\n.claude/local/\nNOTES\n')
         (self.repo / 'AGENTS.md').write_text(agents or 'See @docs/local/notes.md and @CONTRIBUTING.md.\n'
                                              'Mention @someone and @missing.txt.\n')
         (self.repo / 'CLAUDE.md').write_text('@AGENTS.md\n')
@@ -766,9 +766,9 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.assertNotIn('someone', line[0])
 
     def test_dot_slash_import_is_named_like_the_plain_form(self):
-        tree = self.linked_worktree('See @./docs/local/notes.md and @.claude/local/hidden.md.\n')
+        tree = self.linked_worktree('See @./docs/local/notes.md, @.claude/local/hidden.md and @./NOTES.\n')
         found = adapter.missing_instruction_imports({'repository': str(tree)})
-        self.assertEqual([item[0] for item in found], ['docs/local/notes.md', '.claude/local/hidden.md'])
+        self.assertEqual([item[0] for item in found], ['docs/local/notes.md', '.claude/local/hidden.md', 'NOTES'])
 
     def test_excluded_and_outside_files_are_not_read_for_imports(self):
         tree = self.linked_worktree('See @docs/private.md and @docs/link.md.\n')
@@ -805,6 +805,25 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.assertNotIn('Foreign local change (tracked file modified in the working tree by '
                          'someone else, not part of the committed target; context only, no '
                          'verdict, no finding): code.py', context)
+
+    def test_local_rename_of_a_committed_file_lists_both_ends(self):
+        (self.repo / 'code.py').write_text('line one\nline two\n')
+        self.commit('Change')
+        self.git('mv', 'code.py', 'moved.py')
+        context = self.prepare()['context']
+        self.assertIn('committed change (the committed version of this file stays under review; '
+                      'only the local edit is context, no verdict, no finding): code.py', context)
+        self.assertIn('no finding): moved.py', context)
+
+    def test_envelope_without_a_required_field_names_it(self):
+        envelope = self.request()
+        del envelope['stage']
+        with self.assertRaisesRegex(ValueError, 'incompatible owner adapter envelope: missing field stage'):
+            handle(envelope, 'prepare')
+        envelope = self.request()
+        envelope['owner_id'] = 'other'
+        with self.assertRaisesRegex(ValueError, 'field owner_id has an unexpected value'):
+            handle(envelope, 'prepare')
 
     def test_main_checkout_and_present_import_name_nothing(self):
         tree = self.linked_worktree()

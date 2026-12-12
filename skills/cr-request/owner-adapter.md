@@ -19,7 +19,7 @@
    the committed tree with a temporary index, excluding the record host, and rejects
    document drift or untracked files outside the change. Uncommitted edits to tracked files
    do not make a committed target stale: the brief lists them as foreign changes (context,
-   no verdict; a path the committed range also changed keeps that change under review), and the working tree target (item 14) is the way to review them. The
+   no verdict; a path the committed range also changed keeps that change under review; a local rename lists both paths), and the working tree target (item 14) is the way to review them. The
    refusal for untracked files names them and the ways out. HEAD remains provenance; content-preserving
    HEAD changes do not invalidate the tree/document fingerprint. Unknown legacy
    identities stay unavailable.
@@ -142,7 +142,7 @@
 20. Linked worktree. When the target repository is a linked worktree, `prepare` follows the
     `@path` imports (also `@./path`) of the root `CLAUDE.md` and `AGENTS.md` (through the imported files,
     never reading a file under a host-excluded path, also through a symlink, or one that resolves
-    outside the worktree; a bare word such as `@NOTES` is a mention, not an import) and
+    outside the worktree; a bare word such as `@NOTES` is a mention, not an import, while `@./NOTES` is one) and
     names each one that Git ignores and the worktree lacks: "missing on purpose, not a
     blocker, coverage gap", with the copy in the main checkout when it exists. The brief
     tells the reviewer that a missing imported instruction file is a coverage gap.

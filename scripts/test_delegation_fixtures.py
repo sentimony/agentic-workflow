@@ -175,6 +175,13 @@ class DelegationFixtures(unittest.TestCase):
                 self.check_receipt(self.proposal_receipt(verdict='FINDINGS', findings=record,
                     dispositions=f'{finding} REJECT'))
 
+    def test_numbered_finding_header_counts_as_a_candidate_finding(self):
+        finding = '1. R1-A-F1 [Important]\n'
+        with self.assertRaisesRegex(ValueError, 'every candidate finding'):
+            self.check_receipt(self.proposal_receipt(verdict='FINDINGS', findings=finding))
+        self.check_receipt(self.proposal_receipt(verdict='FINDINGS', findings=finding,
+            dispositions='R1-A-F1 REJECT'))
+
     def test_unresolved_escalation_on_rejected_candidate_stops_application_only(self):
         finding = 'R1-B-F1 [Important]\n'
         with self.assertRaisesRegex(ValueError, 'unresolved or escalated'):

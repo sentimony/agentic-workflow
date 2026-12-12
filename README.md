@@ -5,26 +5,26 @@
 Agent skills for Claude Code, Codex, and other AI coding agents, packaged as the
 `agentflow` plugin.
 
-Version: `v0.0.39`
+Version: `v0.0.40`
 
 ## Plugins
 
 | Plugin | Version | Skills |
 | --- | --- | --- |
-| [agentflow](.) | 0.0.39 | agentic-workflow, resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cross-cr, cr-received, reverse-cross-cr, finalize |
+| [agentflow](.) | 0.0.40 | agentic-workflow, resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cross-cr, cr-received, reverse-cross-cr, finalize |
 
 ## Skills
 
 | Skill | Version | Command | Description |
 | --- | --- | --- | --- |
-| [agentic-workflow](skills/agentic-workflow/SKILL.md) | 0.0.3 | `/agentic-workflow` | Index of the agentflow chain: which skill follows which, a transition table for each result, and the skill each `cr-received` Route type leads to. |
+| [agentic-workflow](skills/agentic-workflow/SKILL.md) | 0.0.4 | `/agentic-workflow` | Index of the agentflow chain: which skill follows which, a transition table for each result, and the skill each `cr-received` Route type leads to. |
 | [specify](skills/specify/SKILL.md) | 0.0.18 | `/specify` | Triage a request into a direct change, a short note, or a full design, and write an approved spec with checkable acceptance criteria. |
 | [plan-craft](skills/plan-craft/SKILL.md) | 0.0.21 | `/plan-craft` | Turn an approved spec into a task plan with exact files, checks, and commits, ending in an execution record the chain fills in. |
 | [implement](skills/implement/SKILL.md) | 0.0.20 | `/implement` | Execute a plan with resumable task evidence; after merge, publish authorized completion evidence with readback or retain an explicit local pending record. |
 | [verify](skills/verify/SKILL.md) | 0.0.19 | `/verify` | Check completion claims on the pinned tree with isolated mutable dependencies and fresh target evidence; return PASS, FAIL, INCOMPLETE, or BLOCKED. |
-| [cr-request](skills/cr-request/SKILL.md) | 0.0.28 | `/cr-request` | Pin the exact change, state its intent, and dispatch a read-only reviewer; preserve the full report, evidence, and reviewer provenance. |
-| [cross-cr](skills/cross-cr/SKILL.md) | 0.0.6 | `/cross-cr` | Review a pinned plan or implementation using selected read-only external agent CLIs and the workflow owner adapter. |
-| [cr-received](skills/cr-received/SKILL.md) | 0.0.22 | `/cr-received` | Verify each review finding against the current code, decide with evidence, fix only what holds up, and report per finding. |
+| [cr-request](skills/cr-request/SKILL.md) | 0.0.29 | `/cr-request` | Pin the exact change, state its intent, and dispatch a read-only reviewer; preserve the full report, evidence, and reviewer provenance. |
+| [cross-cr](skills/cross-cr/SKILL.md) | 0.0.7 | `/cross-cr` | Review a pinned plan or implementation using selected read-only external agent CLIs and the workflow owner adapter. |
+| [cr-received](skills/cr-received/SKILL.md) | 0.0.23 | `/cr-received` | Verify each review finding against the current code, decide with evidence, fix only what holds up, and report per finding. |
 | [reverse-cross-cr](skills/reverse-cross-cr/SKILL.md) | 0.0.1 | `/reverse-cross-cr` | Compare fixes proposed independently by Codex and Claude Code in linked worktrees, with Antigravity reviewing read-only. |
 | [finalize](skills/finalize/SKILL.md) | 0.0.19 | `/finalize` | Guard local readiness and strict merge eligibility; preserve post-merge evidence, remove proven transferred duplicates, and separately guard branch/workspace disposal. |
 | [resolve-issue](skills/resolve-issue/SKILL.md) | 0.0.7 | `/resolve-issue` | Run issue intake through configured delivery with durable recovery and fresh host authority. |
@@ -59,7 +59,9 @@ unverified; track the limits in [issue 29](https://github.com/sentimony/agentic-
 local checkpoint boundary; saved state grants no new permission.
 
 `cross-cr` occupies the plan or code-review slot when selected. Intake runs on
-each completed external round, including zero findings. `reverse-cross-cr` is
+each completed external round, including zero findings. A standalone `cross-cr`
+runs that intake and the repeat rounds itself, up to ten automatic rounds per
+phase. `reverse-cross-cr` is
 an optional fix path that requires an installed delegation core with patch capture
 and verified profiles for all three roles. Its candidate review goes through
 decision-only intake before host application and verification on the resulting tree.

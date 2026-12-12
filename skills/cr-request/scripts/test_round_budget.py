@@ -105,6 +105,16 @@ class Extra(unittest.TestCase):
         self.assertEqual(a['shared']['used'], 2)
         self.assertFalse(a['code']['automatic_allowed'])
 
+    def test_phase_limit_replaces_the_default_per_phase_and_yields_to_explicit(self):
+        lines = []
+        for k in range(1, 4):
+            lines += [review(k, 'code'), rnd(k, ph='code')]
+        self.assertFalse(rb.allowed(lines)['code']['automatic_allowed'])
+        a = rb.allowed(lines, phase_limit=10)
+        self.assertEqual((a['code']['limit'], a['code']['remaining'], a['document']['remaining']), (10, 7, 10))
+        self.assertIsNone(a['shared'])
+        self.assertFalse(rb.allowed(lines, explicit_limit=2, phase_limit=10)['code']['automatic_allowed'])
+
     def test_phase_of_unrelated_line_is_none(self):
         self.assertIsNone(rb.phase(['Task 1: pending'], 0))
 
@@ -121,6 +131,8 @@ class Cli(unittest.TestCase):
         full = ''.join(rnd(k, ph='code') + '\n' for k in range(1, 4))
         self.assertEqual(self.run_cli(full).returncode, 1)
         self.assertEqual(self.run_cli('', '--limit', '0').returncode, 2)
+        self.assertEqual(self.run_cli(full, '--phase-limit', '10').returncode, 0)
+        self.assertEqual(self.run_cli('', '--phase-limit', '0').returncode, 2)
 
 
 if __name__ == '__main__':

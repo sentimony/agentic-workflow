@@ -82,12 +82,16 @@ def _entry(used, limit):
             'automatic_allowed': remaining > 0, 'last_automatic': remaining == 1}
 
 
-def allowed(lines, explicit_limit=None):
-    """Budget state per phase. An explicit limit covers both phases together (`shared`)."""
+def allowed(lines, explicit_limit=None, phase_limit=None):
+    """Budget state per phase. An explicit limit covers both phases together (`shared`).
+
+    `phase_limit` replaces the default per-phase limit; an explicit limit wins over it.
+    """
     if explicit_limit is None:
         counts = count(lines)
-        return {'document': _entry(counts['document'], DEFAULT_LIMIT),
-                'code': _entry(counts['code'], DEFAULT_LIMIT), 'shared': None,
+        limit = DEFAULT_LIMIT if phase_limit is None else phase_limit
+        return {'document': _entry(counts['document'], limit),
+                'code': _entry(counts['code'], limit), 'shared': None,
                 'next_review_id': next_review_id(lines)}
     shared = _entry(_shared_used(lines), explicit_limit)
     return {'document': dict(shared), 'code': dict(shared), 'shared': shared,
@@ -103,12 +107,17 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('files', nargs='*', help='journal files (default: stdin)')
     p.add_argument('--limit', type=int, help='round count the user gave for the whole chain')
+    p.add_argument('--phase-limit', type=int,
+                   help='default per-phase limit of the calling review path (ignored with --limit)')
     try:
         args = p.parse_args(argv)
     except SystemExit as e:
         return 2 if e.code else 0
     if args.limit is not None and args.limit < 1:
         print('error: --limit must be positive', file=sys.stderr)
+        return 2
+    if args.phase_limit is not None and args.phase_limit < 1:
+        print('error: --phase-limit must be positive', file=sys.stderr)
         return 2
     try:
         lines = []
@@ -117,7 +126,7 @@ def main(argv=None):
     except (OSError, UnicodeDecodeError) as e:
         print('error: %s' % e, file=sys.stderr)
         return 2
-    result = allowed(lines, args.limit)
+    result = allowed(lines, args.limit, args.phase_limit)
     print(json.dumps(result))
     return 0 if result['document']['automatic_allowed'] and result['code']['automatic_allowed'] else 1
 

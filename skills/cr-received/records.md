@@ -32,7 +32,9 @@ that the review step appends after a review from changing the uncommitted state.
 commands are the `Uncommitted state` recipe of the review target definition, word
 for word, so the two values compare. `--stdin-paths` unquotes the C-quoted names that
 `ls-files` prints under `core.quotePath`, so untracked names with non-ASCII bytes, quotes,
-tabs, or newlines hash as they are.
+tabs, or newlines hash as they are. The last two commands serve an uncommitted boundary only: for a
+committed-tree target `Uncommitted state` is `none`, and another session's edits, staged or not, and
+tracked paths the index dropped stay outside the identity.
 The tree fingerprint comes from the `## Committed tree` recipe in
 [tree-fingerprint.md](tree-fingerprint.md).
 
@@ -46,7 +48,11 @@ The tree fingerprint comes from the `## Committed tree` recipe in
 
 Keep one record for the reviewed target (`Tree` from the review when it states one) and
 one for the current tree. The current tree matches the reviewed target when HEAD, the
-base, the included paths, the uncommitted state, and `Tree` all match. Any
+base, the included paths, the uncommitted state, and `Tree` all match. For a committed-tree
+target another session's edits to tracked files are foreign changes outside the identity (review
+target definition, "Others' changes"): they stay out of `Uncommitted state`, and only an edit to a path a finding cites
+needs a recheck, made against the committed version of that path (`git show HEAD:<path>`), never against
+the foreign local edit. Any
 difference moves the affected findings to a recheck against current code. Every
 disposition is bound to the current `Tree`: after any edit, earlier decisions on other
 records stand only once rechecked against the new fingerprint.

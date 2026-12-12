@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.4] - 2026-12-11
+
+1. Index the standalone external review loop: intake and repeat rounds run without waiting, up to ten automatic rounds per phase; an orchestrated invocation keeps its owner's limit. The transition table sends a completed round to `cr-received` only for an orchestrated invocation.
+
 ## [0.0.3] - 2026-12-08
 
 1. Index external review as a selected alternative and proposal comparison as an optional fix path with decision-only intake.

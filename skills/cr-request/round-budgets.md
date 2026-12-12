@@ -6,8 +6,10 @@ plan and then a review of the implementation; they are counted apart.
 1. The phase follows the target, not the mode label: `document` for a spec, a plan or
    prose and their re-reviews, `code` for an implementation and its re-reviews.
 2. Each phase has its own count of automatic rounds under the Round rule, with the same
-   limit: three, or the count the user gave explicitly. The last allowed automatic round of
-   a phase is decision-only, as the Round rule says.
+   limit: three, or the count the user gave explicitly. A review path that states its own
+   default per-phase limit uses that number in place of three
+   (`round_budget.py --phase-limit <n>`); a count the user gave still wins. The last allowed
+   automatic round of a phase is decision-only, as the Round rule says.
 3. The journal form is `Round review <n>: [document|code] <cause>`. A line without a phase
    takes the phase of the nearest `Review` line above it; when none exists it counts
    against both phases. Review IDs `R<n>` and finding IDs keep counting across phases and

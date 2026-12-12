@@ -3,7 +3,7 @@ name: cr-received
 description: Verifies each review finding against the current tree, decides accept, reject, partial, defer, or escalate with evidence, fixes only what holds up, then reports where the work goes next. Use when code review, PR comments, CI or static-analysis output, or reviewer suggestions need a decision before any fix.
 argument-hint: "[<review-path>... | PR #<n>] [--auto]"
 metadata:
-  version: "0.0.22"
+  version: "0.0.23"
   owner-adapter-role: "execution"
 license: MIT
 ---
@@ -323,8 +323,14 @@ The automatic budget is kept per phase, `document` and `code`. Write
 `Round review <n>: [document|code] <cause>`; where a round-budget helper is installed
 with the review step, it counts each phase from the journal and gives the next `R<n>`;
 otherwise count the `Round review` lines by hand, leaving out each round that follows a
-`Ruling: round R<n> started by the user past the limit` line. One round
-count the user gave explicitly covers both phases together.
+`Ruling: round R<n> started by the user past the limit` line and each round whose recorded
+origin is `user-started` or `external`. One round
+count the user gave explicitly covers both phases together. A calling review path that
+states its own default per-phase limit passes it with the request; it replaces three here
+(a path without its own limit keeps three), and a count the user gave still wins. Once an automatic round is
+recorded in the journal, it is the last allowed automatic one when the helper reports no remaining
+automatic round for its phase (`remaining` is 0); before its dispatch the same state reads `last_automatic`.
+A round whose recorded origin is `user-started` is never that last automatic round.
 
 ## 9. Journal
 

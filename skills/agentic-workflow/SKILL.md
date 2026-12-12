@@ -2,7 +2,7 @@
 name: agentic-workflow
 description: "Indexes the agentflow plugin chain (issue, spec, plan, implement, verify, review, finalize): which skill follows which, where each result goes next, and which skill each Route type of a review decision leads to. Use when asked which agentflow skill comes next, in what order the agentflow skills run, or where a verify, review or Route result goes. Not for running a stage or for the order of skills outside agentflow."
 metadata:
-  version: "0.0.3"
+  version: "0.0.4"
 license: MIT
 ---
 
@@ -31,8 +31,9 @@ issue -> specify -> plan-craft -> implement -> verify -> cr-request -> cr-receiv
    returns its result to the entry point instead of starting the next stage itself.
 5. `cross-cr` is the external read-only alternative for a caller-selected plan or code
    review, including re-review. It occupies the selected review slot. Every completed
-   external round goes through `cr-received`, including zero-finding rounds. Spec and
-   per-task reviews retain their original review path.
+   external round goes through `cr-received`, including zero-finding rounds. Invoked
+   standalone, it runs that intake and the repeat rounds itself, up to ten automatic
+   rounds per phase; an orchestrated invocation keeps its owner's round limit. Spec and per-task reviews retain their original review path.
 6. `reverse-cross-cr` is an explicitly selected fix option for a plan task, an open
    finding, or a failed verification claim. Its comparison uses decision-only
    `cr-received` before any host application. Its proposal review cannot satisfy a
@@ -85,7 +86,7 @@ named owner.
 | `cr-request` | clean code review, no full verify PASS on this tree | `verify` |
 | `cr-request` | clean code review, full verify PASS on this tree | `finalize` |
 | `cross-cr` | handoff required, budget stopped, unavailable, stale or incomplete archive | none: surface the reason and retain evidence |
-| `cross-cr` | completed archived round, including zero findings | `cr-received` with the review artifacts and reviewed identity |
+| `cross-cr` | completed archived round, including zero findings, returned by an orchestrated invocation (a standalone one runs the intake itself) | `cr-received` with the review artifacts and reviewed identity |
 | `reverse-cross-cr` | handoff required, unsupported roles, stale evidence, or budget stopped | none: surface the reason and retain evidence |
 | `reverse-cross-cr` | completed comparison with both candidate verdicts | local decision-only `cr-received` |
 | `cr-received` | the input is REVIEWER UNAVAILABLE | none: awaiting the user, with the coverage gap reported |

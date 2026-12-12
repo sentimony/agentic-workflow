@@ -145,9 +145,15 @@ class ReviewPolicyTests(unittest.TestCase):
     def test_implementation_drift_and_document_drift_rejected(self):
         identity = self.identity()
         (self.repo / 'code.py').write_text('drift\n')
-        with self.assertRaisesRegex(ValueError, 'dirty|stale'):
+        self.assertEqual(adapter.check_identity(identity)['tree'], identity['tree'])
+        self.assertEqual(adapter.foreign_tracked_paths(identity), ['code.py'])
+        self.git('add', 'code.py')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                 '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false',
+                 'commit', '-qm', 'Drift')
+        with self.assertRaisesRegex(ValueError, 'stale'):
             adapter.check_identity(identity)
-        (self.repo / 'code.py').write_text('fixture\n')
+        self.git('reset', '-q', '--hard', 'HEAD~1')
         doc = adapter.capture_identity(self.repo, document='record.md', record_host='record.md')
         (self.repo / 'record.md').write_text('changed doc\n')
         with self.assertRaisesRegex(ValueError, 'stale'):
@@ -185,8 +191,16 @@ class ReviewPolicyTests(unittest.TestCase):
             adapter.select_review_intake([entry, dict(entry)], 'task1')
         with self.assertRaises(ValueError):
             adapter.select_review_intake([entry], 'another-task')
+        (self.repo / 'new.py').write_text('untracked\n')
+        with self.assertRaisesRegex(ValueError, 'dirty'):
+            adapter.select_review_intake([entry], 'task1')
+        (self.repo / 'new.py').unlink()
         (self.repo / 'code.py').write_text('changed\n')
-        with self.assertRaisesRegex(ValueError, 'stale|dirty'):
+        self.git('add', 'code.py')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                 '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false',
+                 'commit', '-qm', 'Changed')
+        with self.assertRaisesRegex(ValueError, 'stale'):
             adapter.select_review_intake([entry], 'task1')
         legacy = dict(entry, identity={'schema_version': 0, 'unknown': 'preserve'})
         saved = json.dumps(legacy['identity'])
@@ -361,7 +375,7 @@ class ReviewPolicyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             handle(dict(request, contract_version=True), 'prepare')
         stale = dict(request)
-        (self.repo / 'code.py').write_text('drift\n')
+        (self.repo / 'drift.py').write_text('drift\n')
         self.assertEqual(handle(stale, 'prepare')['payload']['status'], 'BLOCKED')
 
     def test_short_intake_needs_current_task_and_does_not_select_random_review(self):
@@ -496,6 +510,13 @@ class EmbeddedDiffTests(unittest.TestCase):
         self.repo.mkdir()
         self.env = {'HOME': str(self.root), 'PATH': '/usr/bin:/bin',
                     'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null'}
+        # The advisory ignore check of the import scan reads the user's global excludes: keep them out.
+        isolated = mock.patch.dict(os.environ, {'HOME': str(self.root),
+                                                'XDG_CONFIG_HOME': str(self.root / 'no-xdg'),
+                                                'GIT_CONFIG_GLOBAL': str(self.root / 'no-gitconfig'),
+                                                'GIT_CONFIG_NOSYSTEM': '1'})
+        isolated.start()
+        self.addCleanup(isolated.stop)
         self.git('init', '-q')
         (self.repo / 'code.py').write_text('line one\n')
         (self.repo / 'record.md').write_text('record\n')
@@ -601,11 +622,10 @@ class EmbeddedDiffTests(unittest.TestCase):
                 self.prepare(context={'exclude': bad})
 
     def test_exclude_never_covers_a_tracked_path(self):
-        identity = self.request()['target_identity']
-        self.git('rm', '-q', '--cached', 'code.py')
-        (self.repo / 'code.py').write_text('different\n')
+        with self.assertRaisesRegex(ValueError, 'untracked paths only: code.py'):
+            adapter.check_exclude(self.repo, ['code.py'])
         with self.assertRaises(ValueError):
-            adapter.check_identity(identity, ['code.py'])
+            self.prepare(context={'exclude': ['code.py']})
 
     def test_rereview_embeds_only_the_fix_and_applies_in_a_clone_without_the_tree(self):
         self.change()
@@ -677,6 +697,377 @@ class AssignmentTextTests(unittest.TestCase):
         text = report(identity).replace('Strengths: fixture', '')
         with self.assertRaisesRegex(ValueError, 'missing Strengths in the reviewer response'):
             adapter.validate_review(text, identity)
+
+
+class ForeignChangeAndEnvelopeTests(unittest.TestCase):
+    """Dirty tracked files, worktree imports, envelope errors and report shapes."""
+
+    setUp = EmbeddedDiffTests.setUp
+    git = EmbeddedDiffTests.git
+    commit = EmbeddedDiffTests.commit
+    request = EmbeddedDiffTests.request
+    prepare = EmbeddedDiffTests.prepare
+
+    def test_dirty_tracked_file_keeps_the_committed_target_and_is_listed_as_foreign(self):
+        (self.repo / 'code.py').write_text('someone else\n')
+        self.git('add', 'code.py')
+        (self.repo / 'record.md').write_text('host edit\n')
+        prepared = self.prepare()
+        self.assertTrue(prepared['accepted'])
+        self.assertEqual(self.request()['target_identity']['tree'],
+                         adapter.capture_identity(self.repo, record_host='record.md')['tree'])
+        self.assertIn('Foreign local change (tracked file modified in the working tree by someone '
+                      'else, not part of the committed target; context only, no verdict, no '
+                      'finding): code.py', prepared['context'])
+        self.assertNotIn('record.md', prepared['context'].split('Current target identity:')[1]
+                         .split('"record_host"')[1].split('}')[1])
+
+    def test_clean_checkout_lists_no_foreign_change(self):
+        self.assertNotIn('Foreign local change', self.prepare()['context'])
+
+    def test_working_target_does_not_list_foreign_changes(self):
+        (self.repo / 'code.py').write_text('mine\n')
+        identity = adapter.capture_identity(self.repo, record_host='record.md', base=self.base,
+                                            target='working')
+        self.assertEqual(adapter.foreign_tracked_paths(identity), [])
+
+    def test_untracked_refusal_names_paths_and_the_ways_out(self):
+        (self.repo / 'new.py').write_text('untracked\n')
+        (self.repo / 'odd\nname.txt').write_text('x\n')
+        stopped = self.prepare()
+        self.assertEqual(stopped['status'], 'BLOCKED')
+        self.assertIn('dirty implementation requires a fresh committed review target: untracked ',
+                      stopped['reason'])
+        self.assertIn('new.py', stopped['reason'])
+        self.assertIn('"odd\\nname.txt"', stopped['reason'])
+        for hint in ('commit them', 'exclude', 'target working'):
+            self.assertIn(hint, stopped['reason'])
+
+    def linked_worktree(self, agents=None):
+        (self.repo / '.gitignore').write_text('local/\nNOTES\n')
+        (self.repo / 'AGENTS.md').write_text(agents or 'See @docs/local/notes.md and @CONTRIBUTING.md.\n'
+                                             'Mention @someone and @missing.txt.\n')
+        (self.repo / 'CLAUDE.md').write_text('@AGENTS.md\n')
+        (self.repo / 'docs' / 'local').mkdir(parents=True)
+        (self.repo / 'docs' / 'local' / 'notes.md').write_text('notes\n')
+        self.commit('Instructions')
+        self.base = self.git('rev-parse', 'HEAD')
+        tree = self.root / 'wt'
+        self.git('worktree', 'add', '-q', str(tree), '-b', 'side')
+        return tree
+
+    def test_missing_ignored_instruction_import_is_named_in_a_linked_worktree(self):
+        tree = self.linked_worktree()
+        repo, self.repo = self.repo, tree
+        try:
+            context = self.prepare()['context']
+        finally:
+            self.repo = repo
+        line = [row for row in context.splitlines()
+                if row.startswith('Instruction import missing on purpose')]
+        self.assertEqual(len(line), 1)
+        self.assertIn('not a blocker', line[0])
+        self.assertIn('docs/local/notes.md', line[0])
+        self.assertIn('main checkout copy: ' + str(repo / 'docs' / 'local' / 'notes.md'), line[0])
+        self.assertNotIn('missing.txt', context)
+        self.assertNotIn('someone', line[0])
+
+    def test_dot_slash_import_is_named_like_the_plain_form(self):
+        tree = self.linked_worktree('See @./docs/local/notes.md, @.claude/local/hidden.md and @./NOTES.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['docs/local/notes.md', '.claude/local/hidden.md', 'NOTES'])
+
+    def test_nested_import_resolves_against_the_importing_file(self):
+        tree = self.linked_worktree('See @docs/guide.md.\n')
+        (tree / 'docs').mkdir(exist_ok=True)
+        (tree / 'docs' / 'guide.md').write_text('Then @./local/deep.md and @sibling.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['docs/local/deep.md'])
+
+    def test_parent_relative_import_and_code_examples(self):
+        tree = self.linked_worktree('See @docs/guide.md.\n`@local/inline.md`\n```\n@local/fenced.md\n```\n')
+        (tree / 'docs').mkdir(exist_ok=True)
+        (tree / 'docs' / 'guide.md').write_text('Then @../local/up.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/up.md'])
+
+    def test_multiline_code_span_and_unreadable_import_do_not_break_the_scan(self):
+        tree = self.linked_worktree('See @docs/closed.md and `example\n@local/span.md` and @local/real.md.\n')
+        (tree / 'docs').mkdir(exist_ok=True)
+        closed = tree / 'docs' / 'closed.md'
+        closed.write_text('@local/hidden.md\n')
+        closed.chmod(0)
+        self.addCleanup(closed.chmod, 0o644)
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_double_backtick_span_and_closed_directory_do_not_break_the_scan(self):
+        tree = self.linked_worktree('See `` `@local/one.md` `` and ``@local/two.md`` and @private/notes.md and @local/real.md.\n')
+        (tree / 'private').mkdir()
+        (tree / 'private' / 'notes.md').write_text('x\n')
+        (tree / 'private').chmod(0)
+        self.addCleanup((tree / 'private').chmod, 0o755)
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_longer_fence_and_symlink_loop_do_not_break_the_scan(self):
+        tree = self.linked_worktree('See below.\n````\n```\n@local/inner.md\nexample ```` still code\n@local/more.md\n````\nand @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_staged_deletion_with_the_file_left_on_disk_is_foreign_not_stray(self):
+        self.git('rm', '-q', '--cached', 'code.py')
+        prepared = self.prepare()
+        self.assertTrue(prepared['accepted'])
+        self.assertIn('no finding): code.py', prepared['context'])
+
+    def test_target_without_a_base_keeps_every_committed_file_under_review(self):
+        (self.repo / 'code.py').write_text('someone else\n')
+        envelope = self.request()
+        envelope['target_identity'] = adapter.capture_identity(self.repo, record_host='record.md')
+        context = handle(envelope, 'prepare')['payload']['context']
+        self.assertIn('Foreign local edit on top of a committed change', context)
+        self.assertIn('no finding): code.py', context)
+
+    def test_target_without_a_base_does_not_claim_a_file_that_is_only_staged(self):
+        (self.repo / 'added.py').write_text('new\n')
+        self.git('add', 'added.py')
+        envelope = self.request()
+        envelope['target_identity'] = adapter.capture_identity(self.repo, record_host='record.md')
+        context = handle(envelope, 'prepare')['payload']['context']
+        self.assertIn('no finding): added.py', context)
+        self.assertNotIn('Foreign local edit on top of a committed change (the committed '
+                         'state of this path, a deletion included, stays under review; only the local '
+                         'edit is context, no verdict, no finding): added.py', context)
+
+    def test_embedded_review_warns_about_disk_content_also_on_a_clean_checkout(self):
+        warned = self.prepare(context={'embed_diff': True})['context']
+        self.assertIn('take no evidence from such a file beyond the diff', warned)
+        self.assertNotIn('take no evidence from such a file', self.prepare()['context'])
+
+    def test_deleted_then_restored_path_keeps_the_committed_deletion_under_review(self):
+        self.git('rm', '-q', 'code.py')
+        self.commit('Delete')
+        (self.repo / 'code.py').write_text('back\n')
+        self.git('add', 'code.py')
+        self.assertIn('a deletion included', self.prepare()['context'])
+
+    def test_fence_inside_a_blockquote_is_skipped(self):
+        tree = self.linked_worktree('Intro.\n> ~~~\n> @local/quoted.md\n> ~~~\nand @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_quoted_fence_ends_with_its_blockquote(self):
+        tree = self.linked_worktree('Intro.\n> ~~~\n> @local/quoted.md\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_quoted_fence_line_inside_a_plain_fence_stays_content(self):
+        tree = self.linked_worktree('Intro.\n~~~\n> ~~~\n@local/example.md\n~~~\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_tracked_file_replaced_by_a_symlink_to_the_record_host_is_still_foreign(self):
+        (self.repo / 'code.py').unlink()
+        (self.repo / 'code.py').symlink_to('record.md')
+        self.assertIn('no finding): code.py', self.prepare()['context'])
+
+    def test_triple_backtick_code_span_line_is_not_a_fence(self):
+        tree = self.linked_worktree('Intro.\n```@local/example.md``` is an example.\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_nested_quote_fence_ends_when_the_inner_quote_ends(self):
+        tree = self.linked_worktree('Intro.\n> > ~~~\n> > @local/q.md\n> See @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_embedded_brief_gives_one_instruction_about_files_and_none_for_a_working_target(self):
+        context = self.prepare(context={'embed_diff': True})['context']
+        self.assertIn('read files with the file tools for context only', context)
+        self.assertIn('take no evidence from such a file beyond the diff', context)
+        envelope = self.request({'embed_diff': True, 'target': 'working'})
+        envelope['target_identity'] = adapter.capture_identity(
+            self.repo, record_host='record.md', base=self.base, target='working')
+        working = handle(envelope, 'prepare')['payload']['context']
+        self.assertNotIn('take no evidence from such a file', working)
+
+    def test_inner_quote_marker_does_not_close_an_outer_quoted_fence(self):
+        tree = self.linked_worktree('Intro.\n> ~~~\n> > ~~~\n> @local/example.md\n> ~~~\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_import_ignored_by_the_global_excludes_is_named(self):
+        tree = self.linked_worktree('See @globalonly.md.\n')
+        config = self.root / 'xdg'
+        (config / 'git').mkdir(parents=True)
+        (config / 'git' / 'ignore').write_text('globalonly.md\n')
+        with mock.patch.dict(os.environ, {'HOME': str(self.root), 'XDG_CONFIG_HOME': str(config)}):
+            found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['globalonly.md'])
+
+    def test_fence_inside_a_list_item_is_skipped(self):
+        tree = self.linked_worktree('10. Example\n\n    ~~~\n    @local/example.md\n    ~~~\n\nSee @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_document_target_does_not_claim_other_files_as_under_review(self):
+        (self.repo / 'plan.md').write_text('plan\n')
+        self.commit('Plan')
+        (self.repo / 'code.py').write_text('someone else\n')
+        envelope = self.request()
+        envelope['target_identity'] = adapter.capture_identity(self.repo, record_host='record.md',
+                                                               document='plan.md')
+        context = handle(envelope, 'prepare')['payload']['context']
+        self.assertIn('Foreign local change (tracked file modified in the working tree by someone '
+                      'else, not part of the committed target; context only, no verdict, no '
+                      'finding): code.py', context)
+        self.assertNotIn('Foreign local edit on top of a committed change', context)
+
+    def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
+        tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/real.md'])
+
+    def test_foreign_edit_that_is_a_symlink_loop_is_still_listed(self):
+        (self.repo / 'code.py').unlink()
+        (self.repo / 'code.py').symlink_to('code.py')
+        self.assertIn('no finding): code.py', self.prepare()['context'])
+
+    def test_excluded_and_outside_files_are_not_read_for_imports(self):
+        tree = self.linked_worktree('See @docs/private.md and @docs/link.md.\n')
+        (tree / 'docs').mkdir(exist_ok=True)
+        (tree / 'docs' / 'private.md').write_text('@./local/hidden.md\n')
+        outside = self.root / 'outside.md'
+        outside.write_text('@docs/local/outside-ref.md\n')
+        (tree / 'docs' / 'link.md').symlink_to(outside)
+        identity = {'repository': str(tree)}
+        names = [item[0] for item in adapter.missing_instruction_imports(identity)]
+        self.assertIn('docs/local/hidden.md', names)  # control: read without an exclusion
+        found = adapter.missing_instruction_imports(identity, exclude=['docs/private.md'])
+        self.assertEqual(found, [])
+
+    def test_excluded_subtree_and_a_symlink_into_it_are_not_read_for_imports(self):
+        tree = self.linked_worktree('See @private/notes.md and @docs/alias.md.\n')
+        (tree / 'private').mkdir()
+        (tree / 'private' / 'notes.md').write_text('@./local/hidden.md\n')
+        (tree / 'docs').mkdir(exist_ok=True)
+        (tree / 'docs' / 'alias.md').symlink_to(tree / 'private' / 'notes.md')
+        identity = {'repository': str(tree)}
+        names = [item[0] for item in adapter.missing_instruction_imports(identity)]
+        self.assertIn('private/local/hidden.md', names)  # control: read without an exclusion
+        self.assertEqual(adapter.missing_instruction_imports(identity, exclude=['private']), [])
+
+    def test_local_edit_of_a_committed_file_keeps_the_committed_change_under_review(self):
+        (self.repo / 'code.py').write_text('line one\nline two\n')
+        self.commit('Change')
+        (self.repo / 'code.py').write_text('someone else\n')
+        context = self.prepare()['context']
+        self.assertIn('Foreign local edit on top of a committed change (the committed '
+                      'state of this path, a deletion included, stays under review; only the local '
+                      'edit is context, no verdict, no finding): code.py', context)
+        self.assertNotIn('Foreign local change (tracked file modified in the working tree by '
+                         'someone else, not part of the committed target; context only, no '
+                         'verdict, no finding): code.py', context)
+
+    def test_re_review_delta_that_restores_the_base_keeps_the_fix_under_review(self):
+        (self.repo / 'code.py').write_text('line one\nline two\n')
+        self.commit('Change')
+        previous = self.git('rev-parse', 'HEAD^{tree}')
+        (self.repo / 'code.py').write_text('line one\n')  # the fix restores the base content
+        self.commit('Fix')
+        (self.repo / 'code.py').write_text('someone else\n')
+        self.assertNotIn('Foreign local edit on top', self.prepare()['context'])
+        context = self.prepare(context={'previous_tree': previous})['context']
+        self.assertIn('Foreign local edit on top of a committed change', context)
+        self.assertIn('no finding): code.py', context)
+
+    def test_staged_edit_with_a_restored_working_copy_is_still_foreign(self):
+        (self.repo / 'code.py').write_text('staged\n')
+        self.git('add', 'code.py')
+        (self.repo / 'code.py').write_text('line one\n')  # the working copy matches HEAD again
+        self.assertIn('no finding): code.py', self.prepare()['context'])
+
+    def test_local_rename_of_a_committed_file_lists_both_ends(self):
+        (self.repo / 'code.py').write_text('line one\nline two\n')
+        self.commit('Change')
+        self.git('mv', 'code.py', 'moved.py')
+        context = self.prepare()['context']
+        self.assertIn('committed change (the committed state of this path, a deletion '
+                      'included, stays under review; only the local edit is context, no verdict, no finding): code.py', context)
+        self.assertIn('no finding): moved.py', context)
+
+    def test_envelope_without_a_required_field_names_it(self):
+        envelope = self.request()
+        del envelope['stage']
+        with self.assertRaisesRegex(ValueError, 'incompatible owner adapter envelope: missing field stage'):
+            handle(envelope, 'prepare')
+        envelope = self.request()
+        del envelope['payload']
+        with self.assertRaisesRegex(ValueError, 'missing envelope field payload'):
+            handle(envelope, 'prepare')
+        envelope = self.request()
+        envelope['owner_id'] = 'other'
+        with self.assertRaisesRegex(ValueError, 'field owner_id has an unexpected value'):
+            handle(envelope, 'prepare')
+
+    def test_main_checkout_and_present_import_name_nothing(self):
+        tree = self.linked_worktree()
+        self.assertNotIn('Instruction import missing', self.prepare()['context'])
+        (tree / 'docs' / 'local').mkdir(parents=True)
+        (tree / 'docs' / 'local' / 'notes.md').write_text('copied\n')
+        repo, self.repo = self.repo, tree
+        try:
+            self.assertNotIn('Instruction import missing', self.prepare()['context'])
+        finally:
+            self.repo = repo
+
+    def test_brief_says_a_missing_imported_instruction_file_is_a_coverage_gap(self):
+        brief = self.prepare()['context']
+        self.assertIn('missing from the target tree is a coverage gap, not a reason to stop', brief)
+
+    def intake(self, **extra):
+        identity = self.request()['target_identity']
+        envelope = self.request()
+        envelope.update(stage='intake', **extra)
+        envelope['payload'] = {'result': {'status': 'COMPLETED', 'target_identity': identity,
+                                          'output': report(identity)}}
+        return envelope
+
+    def test_payload_errors_name_the_unexpected_and_missing_field(self):
+        envelope = self.intake()
+        envelope['payload']['task_id'] = 'task1'
+        with self.assertRaisesRegex(ValueError, r'unexpected payload field task_id; task_id belongs '
+                                    'at the top level'):
+            handle(envelope, 'intake')
+        envelope = self.request()
+        envelope['payload'] = {}
+        with self.assertRaisesRegex(ValueError, 'missing payload field assignment'):
+            handle(envelope, 'prepare')
+        envelope = self.request()
+        envelope['stray'] = 1
+        with self.assertRaisesRegex(ValueError, 'unknown owner envelope fields: stray'):
+            handle(envelope, 'prepare')
+
+    def test_launcher_json_wrapper_is_explained_not_reported_as_a_missing_label(self):
+        identity = self.request()['target_identity']
+        wrapper = json.dumps({'schema_version': 1, 'status': 'COMPLETED', 'output': report(identity)})
+        with self.assertRaisesRegex(ValueError, 'launcher JSON wrapper.*"output" field'):
+            adapter.validate_review(wrapper, identity)
+        adapter.validate_review(report(identity), identity)
+
+    def test_numbered_findings_pass_validate_and_counts_still_agree(self):
+        identity = self.request()['target_identity']
+        text = report(identity)
+        for prefix in ('1. ', '2) ', '  3. '):
+            with self.subTest(prefix=prefix):
+                numbered = text.replace('R2-security-specialist-F1 [Important]',
+                                        prefix + 'R2-security-specialist-F1 [Important]')
+                self.assertEqual(adapter.validate_review(numbered, identity)['finding_ids'],
+                                 ['R2-security-specialist-F1'])
+        extra = text + '\n1. R2-F2 [Minor]\nLocation: a\nIssue: b\nImpact: c\nEvidence: d\nEvidence source: e'
+        with self.assertRaisesRegex(ValueError, 'disagree'):
+            adapter.validate_review(extra, identity)
 
 
 class WorkingTargetTests(unittest.TestCase):
@@ -900,7 +1291,7 @@ class WorkingTargetTests(unittest.TestCase):
         self.assertEqual(metrics['embedded_files'], 0)
         self.assertEqual(metrics['brief_bytes'], metrics['standard_sections_bytes'] + metrics['host_body_bytes'])
 
-    def test_committed_mode_is_unchanged_and_still_rejects_a_dirty_tree(self):
+    def test_committed_mode_is_unchanged_and_still_rejects_untracked_files(self):
         (self.repo / 'new.py').write_text('untracked\n')
         identity = adapter.capture_identity(self.repo, record_host='record.md', base=self.base)
         self.assertEqual(identity['boundary'], 'committed-tree')

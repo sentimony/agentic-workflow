@@ -5,13 +5,13 @@
 Agent skills for Claude Code, Codex, and other AI coding agents, packaged as the
 `agentflow` plugin.
 
-Version: `v0.0.39`
+Version: `v0.0.40`
 
 ## Plugins
 
 | Plugin | Version | Skills |
 | --- | --- | --- |
-| [agentflow](.) | 0.0.39 | agentic-workflow, resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cross-cr, cr-received, reverse-cross-cr, finalize |
+| [agentflow](.) | 0.0.40 | agentic-workflow, resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cross-cr, cr-received, reverse-cross-cr, finalize |
 
 ## Skills
 

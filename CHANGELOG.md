@@ -3,6 +3,12 @@
 The historical entries below were reconstructed from annotated release tags and
 Git commit subjects. Skill changelogs retain the detailed skill history.
 
+## [0.0.40] - 2026-12-12
+
+1. cross-cr 0.0.7: a standalone run uses ten automatic rounds per phase, runs findings intake and repeat rounds itself, and accepts `--agent`, `--model` and `--effort` as the flag form of a reviewer group.
+2. cr-request 0.0.29 and cr-received 0.0.23 (identical adapter copy): `round_budget.py --phase-limit`, committed targets beside foreign dirty files, missing worktree imports reported as coverage gaps, clearer envelope errors and numbered findings.
+3. agentic-workflow 0.0.4: index the standalone external review loop.
+
 ## [0.0.39] - 2026-12-08
 
 1. cross-cr 0.0.6: restore the optional external plan and code-review route with intake after every completed round (#73).

@@ -22,7 +22,9 @@ the findings intake stage for decisions on an existing report.
    selected reviewers. The [review contract](../cr-request/SKILL.md) governs intent, risk,
    review units, re-review status, artifacts and the Round rule. The default limit of this
    path is ten automatic rounds per phase in place of three: read the budget with
-   `../cr-request/scripts/round_budget.py --phase-limit 10`. A round count the user gave explicitly still wins.
+   `../cr-request/scripts/round_budget.py --phase-limit 10`, and decide from the JSON entry of the
+   phase of this round (`document` for a plan, `code` for an implementation): its `automatic_allowed`
+   and `last_automatic`, since the exit code is nonzero when either phase is exhausted. A round count the user gave explicitly still wins.
    On a budget stop, dispatch nothing. Keep the last authorized automatic round
    decision-only.
 2. With a Codex or Claude Code host, the default candidates are the opposite family and
@@ -65,8 +67,9 @@ the findings intake stage for decisions on an existing report.
 A standalone invocation owns its review loop with or without `--auto`: it sends each
 completed round to `cr-received` in the same turn and, when intake returns
 `Re-review: needed`, starts the next round itself on the new pin, up to the limit of
-step 1, which it passes to `cr-received` with each request as the per-phase limit, so intake and
-dispatch agree on the last allowed automatic round. Rounds it starts this way are `origin automatic`. Report every round as it
+step 1, which it passes to `cr-received` with each request as the per-phase limit together with
+the `last_automatic` flag computed before dispatch, so intake and dispatch agree on the last allowed
+automatic round. Rounds it starts this way are `origin automatic`. Report every round as it
 completes. Stop the loop for a budget stop, an `UNAVAILABLE` round, an escalation or a
 question from intake, a `Route` of `spec change` or `plan change`, or the user's word to
 stop. Without `--auto`, any transition past the loop (verification, finalization)

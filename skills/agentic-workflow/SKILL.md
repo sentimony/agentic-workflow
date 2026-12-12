@@ -86,7 +86,7 @@ named owner.
 | `cr-request` | clean code review, no full verify PASS on this tree | `verify` |
 | `cr-request` | clean code review, full verify PASS on this tree | `finalize` |
 | `cross-cr` | handoff required, budget stopped, unavailable, stale or incomplete archive | none: surface the reason and retain evidence |
-| `cross-cr` | completed archived round, including zero findings | `cr-received` with the review artifacts and reviewed identity |
+| `cross-cr` | completed archived round, including zero findings, returned by an orchestrated invocation (a standalone one runs the intake itself) | `cr-received` with the review artifacts and reviewed identity |
 | `reverse-cross-cr` | handoff required, unsupported roles, stale evidence, or budget stopped | none: surface the reason and retain evidence |
 | `reverse-cross-cr` | completed comparison with both candidate verdicts | local decision-only `cr-received` |
 | `cr-received` | the input is REVIEWER UNAVAILABLE | none: awaiting the user, with the coverage gap reported |

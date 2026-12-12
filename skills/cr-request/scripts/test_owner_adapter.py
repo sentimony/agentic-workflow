@@ -737,7 +737,7 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
             self.assertIn(hint, stopped['reason'])
 
     def linked_worktree(self, agents=None):
-        (self.repo / '.gitignore').write_text('docs/local/\n')
+        (self.repo / '.gitignore').write_text('docs/local/\n.claude/local/\n')
         (self.repo / 'AGENTS.md').write_text(agents or 'See @docs/local/notes.md and @CONTRIBUTING.md.\n'
                                              'Mention @someone and @missing.txt.\n')
         (self.repo / 'CLAUDE.md').write_text('@AGENTS.md\n')
@@ -766,9 +766,9 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.assertNotIn('someone', line[0])
 
     def test_dot_slash_import_is_named_like_the_plain_form(self):
-        tree = self.linked_worktree('See @./docs/local/notes.md.\n')
+        tree = self.linked_worktree('See @./docs/local/notes.md and @.claude/local/hidden.md.\n')
         found = adapter.missing_instruction_imports({'repository': str(tree)})
-        self.assertEqual([item[0] for item in found], ['docs/local/notes.md'])
+        self.assertEqual([item[0] for item in found], ['docs/local/notes.md', '.claude/local/hidden.md'])
 
     def test_excluded_and_outside_files_are_not_read_for_imports(self):
         tree = self.linked_worktree('See @docs/private.md and @docs/link.md.\n')
@@ -782,6 +782,17 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.assertIn('docs/local/hidden.md', names)  # control: read without an exclusion
         found = adapter.missing_instruction_imports(identity, exclude=['docs/private.md'])
         self.assertEqual(found, [])
+
+    def test_excluded_subtree_and_a_symlink_into_it_are_not_read_for_imports(self):
+        tree = self.linked_worktree('See @private/notes.md and @docs/alias.md.\n')
+        (tree / 'private').mkdir()
+        (tree / 'private' / 'notes.md').write_text('@docs/local/hidden.md\n')
+        (tree / 'docs').mkdir(exist_ok=True)
+        (tree / 'docs' / 'alias.md').symlink_to(tree / 'private' / 'notes.md')
+        identity = {'repository': str(tree)}
+        names = [item[0] for item in adapter.missing_instruction_imports(identity)]
+        self.assertIn('docs/local/hidden.md', names)  # control: read without an exclusion
+        self.assertEqual(adapter.missing_instruction_imports(identity, exclude=['private']), [])
 
     def test_local_edit_of_a_committed_file_keeps_the_committed_change_under_review(self):
         (self.repo / 'code.py').write_text('line one\nline two\n')

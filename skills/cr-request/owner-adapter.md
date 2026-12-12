@@ -141,7 +141,8 @@
 
 20. Linked worktree. When the target repository is a linked worktree, `prepare` follows the
     `@path` imports (also `@./path`) of the root `CLAUDE.md` and `AGENTS.md` (through the imported files,
-    never reading a host-excluded file or one that resolves outside the worktree) and
+    never reading a file under a host-excluded path, also through a symlink, or one that resolves
+    outside the worktree; a bare word such as `@NOTES` is a mention, not an import) and
     names each one that Git ignores and the worktree lacks: "missing on purpose, not a
     blocker, coverage gap", with the copy in the main checkout when it exists. The brief
     tells the reviewer that a missing imported instruction file is a coverage gap.

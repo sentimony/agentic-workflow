@@ -192,16 +192,18 @@ def committed_paths(identity):
     return {os.fsdecode(item) for item in out.split(b'\0') if item}
 
 
-IMPORT_REF = re.compile(r'(?<![\w@])@((?:\./)*[A-Za-z0-9_][A-Za-z0-9_./-]*)')
+IMPORT_REF = re.compile(r'(?<![\w@])@((?:\./)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
 
 
 def missing_instruction_imports(identity, exclude=()):
     """In a linked worktree: instruction imports (`@path` in the root CLAUDE.md or AGENTS.md,
     followed through imported files) that Git ignores and the worktree lacks, as (path, main copy).
 
-    Files the host excluded and files that resolve outside the worktree are never read."""
+    A bare word without a slash or dot is a mention, not an import. Files under a host-excluded
+    path (also through a symlink) and files that resolve outside the worktree are never read."""
     root = Path(identity['repository'])
     barred = {os.path.normpath(item) for item in exclude}
+    real_root = root.resolve()
     dirs = os.fsdecode(_git(root, 'rev-parse', '--git-dir', '--git-common-dir')).split('\n')
     if len(dirs) < 2 or (root / dirs[0]).resolve() == (root / dirs[1]).resolve():
         return []
@@ -210,19 +212,21 @@ def missing_instruction_imports(identity, exclude=()):
     queue, seen, found = ['CLAUDE.md', 'AGENTS.md'], set(), []
     while queue and len(seen) < 50:
         name = queue.pop(0)
-        if name in seen or name in barred or not (root / name).is_file():
+        if name in seen or _covered(name, barred) or not (root / name).is_file():
             continue
         seen.add(name)
         try:
-            (root / name).resolve().relative_to(root.resolve())
+            target = str((root / name).resolve().relative_to(real_root))
         except ValueError:
+            continue
+        if _covered(target, barred):
             continue
         text = (root / name).read_text('utf-8', errors='replace')
         for ref in IMPORT_REF.findall(text):
             ref = os.path.normpath(ref.rstrip('.,;:'))
             if ('/' not in ref and '.' not in ref) or ref.startswith('..') or ref in seen:
                 continue
-            if ref in barred:
+            if _covered(ref, barred):
                 continue
             if (root / ref).is_file():
                 queue.append(ref)

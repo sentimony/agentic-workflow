@@ -28,7 +28,7 @@ the findings intake stage for decisions on an existing report.
    the budget without `--phase-limit`. A round count the user gave explicitly still wins.
    On a budget stop, dispatch nothing, except the one user-started round past the limit that the Round
    rule allows. Keep the last authorized automatic round decision-only. Without a record host,
-   the loop keeps the `Review` and `Round review` lines it returned for each completed round and pipes
+   the loop keeps the `Review`, `Round review` and origin `Ruling` lines it returned for each completed round and pipes
    them to `round_budget.py` on stdin before each dispatch, so the budget and the next `R<n>` come from the
    same history that `cr-received` gets with the request.
 2. With a Codex or Claude Code host, the default candidates are the opposite family and

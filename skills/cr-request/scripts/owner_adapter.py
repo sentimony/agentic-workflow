@@ -203,7 +203,8 @@ def committed_paths(identity, context=None):
     return found
 
 
-IMPORT_REF = re.compile(r'(?<![\w@])@((?:\./)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
+IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
+CODE_SPAN = re.compile(r'(```|~~~).*?\1|`[^`\n]*`', re.DOTALL)
 
 
 def missing_instruction_imports(identity, exclude=()):
@@ -233,8 +234,9 @@ def missing_instruction_imports(identity, exclude=()):
         if _covered(target, barred):
             continue
         text = (root / name).read_text('utf-8', errors='replace')
-        for ref in IMPORT_REF.findall(text):
-            explicit = ref.startswith('./')  # an explicit path, not a mention, even without a dot
+        # Imports inside code spans and fenced blocks are examples; Claude Code skips them too.
+        for ref in IMPORT_REF.findall(CODE_SPAN.sub('', text)):
+            explicit = ref.startswith(('./', '../'))  # an explicit path, not a mention, even without a dot
             ref = os.path.normpath(ref.rstrip('.,;:'))
             if not explicit and '/' not in ref and '.' not in ref:
                 continue  # a bare word is a mention

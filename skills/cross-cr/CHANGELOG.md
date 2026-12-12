@@ -7,7 +7,7 @@
    explicitly still wins. A budget stop still allows the one user-started round past the limit.
 2. A standalone invocation runs findings intake after every completed round and starts
    the next round itself when intake asks for a re-review, with or without `--auto`.
-   Transitions past the review loop still await permission without `--auto`. The loop reads the budget entry of the phase of the round and passes its per-phase limit to `cr-received` with each request. Without a record host the loop feeds the round lines it returned to `round_budget.py` and `cr-received`. A `plan change` route after intake edited the plan itself, with a re-review needed, continues the loop on the changed plan.
+   Transitions past the review loop still await permission without `--auto`. The loop reads the budget entry of the phase of the round and passes its per-phase limit to `cr-received` with each request. Without a record host the loop feeds the round lines it returned (with the origin rulings) to `round_budget.py` and `cr-received`. A `plan change` route after intake edited the plan itself, with a re-review needed, continues the loop on the changed plan.
 3. `--agent`, `--model` and `--effort` are accepted as the flag form of a reviewer
    group; `--model` without `--agent` keeps the default pair.
 

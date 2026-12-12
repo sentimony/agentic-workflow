@@ -777,6 +777,13 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         found = adapter.missing_instruction_imports({'repository': str(tree)})
         self.assertEqual([item[0] for item in found], ['docs/local/deep.md'])
 
+    def test_parent_relative_import_and_code_examples(self):
+        tree = self.linked_worktree('See @docs/guide.md.\n`@local/inline.md`\n```\n@local/fenced.md\n```\n')
+        (tree / 'docs').mkdir(exist_ok=True)
+        (tree / 'docs' / 'guide.md').write_text('Then @../local/up.md.\n')
+        found = adapter.missing_instruction_imports({'repository': str(tree)})
+        self.assertEqual([item[0] for item in found], ['local/up.md'])
+
     def test_excluded_and_outside_files_are_not_read_for_imports(self):
         tree = self.linked_worktree('See @docs/private.md and @docs/link.md.\n')
         (tree / 'docs').mkdir(exist_ok=True)

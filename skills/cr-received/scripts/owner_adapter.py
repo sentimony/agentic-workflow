@@ -198,11 +198,12 @@ def foreign_tracked_paths(identity):
 
 def committed_paths(identity, context=None):
     """Paths changed in the committed range (base to HEAD), and in a re-review since the previous
-    tree; a path counts when any of the two boundaries changed it. None without a base: the whole
-    committed tree is the target, so every committed path stays under review."""
+    tree; a path counts when any of the two boundaries changed it. Without a base the whole committed
+    tree is the target, so every path of the HEAD tree counts."""
     repo = identity['repository']
-    if not identity.get('base'):
-        return None  # no boundary: the whole committed tree is under review
+    if not identity.get('base'):  # no boundary: the whole committed tree is under review
+        listed = _git(repo, 'ls-tree', '-r', '--name-only', '-z', 'HEAD')
+        return {os.fsdecode(item) for item in listed.split(b'\0') if item}
     starts = [identity.get('base')]
     previous = (context or {}).get('previous_tree')
     if isinstance(previous, str) and FULL_HEX.fullmatch(previous):
@@ -989,7 +990,7 @@ def handle(request, stage, with_metrics=False):
                          'coverage gap, do not read): ' + _label(path))
             committed = committed_paths(identity, context)
             for path in foreign_tracked_paths(identity):
-                if committed is None or path in committed:
+                if path in committed:
                     body += ('\nForeign local edit on top of a committed change (the committed '
                              'version of this file stays under review; only the local edit is '
                              'context, no verdict, no finding): ' + _label(path))

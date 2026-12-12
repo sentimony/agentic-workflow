@@ -822,6 +822,17 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.assertIn('Foreign local edit on top of a committed change', context)
         self.assertIn('no finding): code.py', context)
 
+    def test_target_without_a_base_does_not_claim_a_file_that_is_only_staged(self):
+        (self.repo / 'added.py').write_text('new\n')
+        self.git('add', 'added.py')
+        envelope = self.request()
+        envelope['target_identity'] = adapter.capture_identity(self.repo, record_host='record.md')
+        context = handle(envelope, 'prepare')['payload']['context']
+        self.assertIn('no finding): added.py', context)
+        self.assertNotIn('Foreign local edit on top of a committed change (the committed version of '
+                         'this file stays under review; only the local edit is context, no verdict, '
+                         'no finding): added.py', context)
+
     def test_tilde_fence_is_not_closed_by_a_mixed_run(self):
         tree = self.linked_worktree('Intro.\n~~~\n~~~`\n@local/inner.md\n~~~\nand @local/real.md.\n')
         found = adapter.missing_instruction_imports({'repository': str(tree)})

@@ -32,7 +32,9 @@ that the review step appends after a review from changing the uncommitted state.
 commands are the `Uncommitted state` recipe of the review target definition, word
 for word, so the two values compare. `--stdin-paths` unquotes the C-quoted names that
 `ls-files` prints under `core.quotePath`, so untracked names with non-ASCII bytes, quotes,
-tabs, or newlines hash as they are.
+tabs, or newlines hash as they are. The last two commands serve an uncommitted boundary only: for a
+committed-tree target `Uncommitted state` is `none`, and another session's edits, staged or not, and
+tracked paths the index dropped stay outside the identity.
 The tree fingerprint comes from the `## Committed tree` recipe in
 [tree-fingerprint.md](tree-fingerprint.md).
 

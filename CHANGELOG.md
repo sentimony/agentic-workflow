@@ -3,6 +3,10 @@
 The historical entries below were reconstructed from annotated release tags and
 Git commit subjects. Skill changelogs retain the detailed skill history.
 
+## [0.0.41] - 2026-12-18
+
+1. specify 0.0.19, plan-craft 0.0.22, implement 0.0.21, verify 0.0.20, cr-request 0.0.30, cr-received 0.0.24, finalize 0.0.20: under `--auto` a critical question goes only to the agent CLIs the user configured as consultants, and each Security Model names that data flow.
+
 ## [0.0.40] - 2026-12-12
 
 1. cross-cr 0.0.7: a standalone run uses ten automatic rounds per phase, runs findings intake and repeat rounds itself, and accepts `--agent`, `--model` and `--effort` as the flag form of a reviewer group.

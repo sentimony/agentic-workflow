@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.20] - 2026-12-18
+
+1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow.
+
 ## [0.0.19] - 2026-12-07
 
 1. `squash` passes the commit message explicitly: `gh pr merge --squash --subject "<title>" --body-file <file>` with the title and body read from the PR right before the merge (the REST fallback sends `commit_title` and `commit_message`), so the PR description becomes the squash commit body whatever the repository's `squash_merge_commit_message` is (sentimony/agentic-workflow#71).

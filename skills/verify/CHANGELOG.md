@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.20] - 2026-12-18
+
+1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow.
+
 ## [0.0.19] - 2026-12-08
 
 1. Recognize proposal journal records without granting source review or re-review

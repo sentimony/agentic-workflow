@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.19] - 2026-12-18
+
+1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow.
+
 ## [0.0.18] - 2026-12-02
 
 1. The `Next step` section with the fenced prompt is gone from the spec template and the `Short conclusion` rules; the transition after approval is stated conditionally in words. The `Result` section lists what the report awaits, in words, with no mapping to the next skill; the next stage is chosen by the `agentic-workflow` transition table.

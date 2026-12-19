@@ -2,7 +2,8 @@
 
 ## [0.0.20] - 2026-12-18
 
-1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow.
+1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow and that the workflow host, not the skill, runs the consultation.
+2. The report ends with the verdict and the open gate in words, with no closing line that recommends an action (ihororlovskyi/skills-aiassist#274).
 
 ## [0.0.19] - 2026-12-08
 

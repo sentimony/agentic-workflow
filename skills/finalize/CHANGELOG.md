@@ -2,7 +2,8 @@
 
 ## [0.0.20] - 2026-12-18
 
-1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow.
+1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow and that the workflow host, not the skill, runs the consultation.
+2. On the work-on-base `pr` path the `verify` run on the new `HEAD` returns to the `pr` action under `--auto`, and a full `PASS` suffices to push (sentimony/agentic-workflow#18).
 
 ## [0.0.19] - 2026-12-07
 

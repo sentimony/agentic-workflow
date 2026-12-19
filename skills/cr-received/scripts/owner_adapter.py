@@ -522,7 +522,7 @@ def validate_review(text, identity):
             raise ValueError('incomplete review: missing ' + label + ' in the reviewer response '
                              '(the prepared brief lists every required label; a hand-built brief may omit it)')
     for axis in ('Intent', 'System', 'Craft'):
-        if not re.search(r'(?m)^' + axis + r':\s*(PASS|FINDINGS|UNASSESSED)\s*-\s*\S', text):
+        if not re.search(r'(?m)^' + axis + r':\s*(PASS|FINDINGS|UNASSESSED)\s*[-\u2013\u2014]\s*\S', text):
             raise ValueError('incomplete review axis: ' + axis)
     summary = re.search(r'(?m)^Summary: Critical (\d+) \| Important (\d+) \| Minor (\d+)\s*$', text)
     if summary is None:
@@ -533,8 +533,11 @@ def validate_review(text, identity):
         raise ValueError('duplicate qualified finding ID')
     counts = {severity: sum(f.group(2) == severity for f in findings)
               for severity in ('Critical', 'Important', 'Minor')}
-    if list(counts.values()) != [int(n) for n in summary.groups()]:
-        raise ValueError('review summary and findings disagree')
+    stated = [int(n) for n in summary.groups()]
+    if list(counts.values()) != stated:
+        raise ValueError('review summary and findings disagree: Summary says Critical %d | Important %d | '
+                         'Minor %d, the findings listed are Critical %d | Important %d | Minor %d'
+                         % (*stated, *counts.values()))
     for position, finding in enumerate(findings):
         block = text[finding.start():findings[position + 1].start()
                      if position + 1 < len(findings) else len(text)]

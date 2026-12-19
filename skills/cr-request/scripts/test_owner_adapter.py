@@ -1069,6 +1069,24 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'disagree'):
             adapter.validate_review(extra, identity)
 
+    def test_axis_verdict_accepts_hyphen_en_dash_and_em_dash(self):
+        identity = self.request()['target_identity']
+        text = report(identity)
+        for dash in ('-', '\u2013', '\u2014'):
+            with self.subTest(dash=dash):
+                dashed = text.replace('Intent: FINDINGS - fixture', 'Intent: FINDINGS ' + dash + ' fixture')
+                self.assertEqual(adapter.validate_review(dashed, identity)['finding_ids'],
+                                 ['R2-security-specialist-F1'])
+        with self.assertRaisesRegex(ValueError, 'incomplete review axis: Intent'):
+            adapter.validate_review(text.replace('Intent: FINDINGS - fixture', 'Intent: FINDINGS fixture'), identity)
+
+    def test_count_mismatch_error_prints_both_counts(self):
+        identity = self.request()['target_identity']
+        mismatch = report(identity).replace('Important 1', 'Important 0')
+        with self.assertRaisesRegex(ValueError, r'disagree.*Summary says Critical 0 \| Important 0 \| Minor 0.*'
+                                    r'findings listed are Critical 0 \| Important 1 \| Minor 0'):
+            adapter.validate_review(mismatch, identity)
+
 
 class WorkingTargetTests(unittest.TestCase):
     """`owner_context.target: working`: uncommitted work reviewed through one embedded diff."""

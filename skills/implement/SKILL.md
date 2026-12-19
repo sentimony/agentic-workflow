@@ -393,10 +393,10 @@ explicit current-session publication authority, reads or writes its own canonica
 evidence comment and validates readback. This bounded evidence action does not grant
 merge, deployment, cleanup, or general commenting permission; `--auto` grants none.
 
-Consultations: under `--auto`, a critical question and the context it needs may go to the
-agent CLIs the user configured as consultants for the project, and each CLI may send it to
-its own vendor's service; nothing goes to a CLI that is not configured, and secrets stay
-out of the question.
+Consultations: under `--auto`, the workflow host, not this skill, may put a critical
+question and the context it needs to the agent CLIs the user configured as consultants for
+the project, and each CLI may send it to its own vendor's service; nothing goes to a CLI
+that is not configured, and secrets stay out of the question.
 
 ## References
 

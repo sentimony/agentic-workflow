@@ -2,7 +2,8 @@
 
 ## [0.0.22] - 2026-12-18
 
-1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow.
+1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow and that the workflow host, not the skill, runs the consultation.
+2. Task shaping says how a `Commit` stages a rename or a delete: both paths after a plain `mv` or `rm`, only the paths that still exist after a staged `git mv` or `git rm`, then check the staged diff (ihororlovskyi/skills-aiassist#86).
 
 ## [0.0.21] - 2026-12-08
 

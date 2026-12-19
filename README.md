@@ -27,7 +27,7 @@ Version: `v0.0.41`
 | [cr-received](skills/cr-received/SKILL.md) | 0.0.24 | `/cr-received` | Verify each review finding against the current code, decide with evidence, fix only what holds up, and report per finding. |
 | [reverse-cross-cr](skills/reverse-cross-cr/SKILL.md) | 0.0.1 | `/reverse-cross-cr` | Compare fixes proposed independently by Codex and Claude Code in linked worktrees, with Antigravity reviewing read-only. |
 | [finalize](skills/finalize/SKILL.md) | 0.0.20 | `/finalize` | Guard local readiness and strict merge eligibility; preserve post-merge evidence, remove proven transferred duplicates, and separately guard branch/workspace disposal. |
-| [resolve-issue](skills/resolve-issue/SKILL.md) | 0.0.7 | `/resolve-issue` | Run issue intake through configured delivery with durable recovery and fresh host authority. |
+| [resolve-issue](skills/resolve-issue/SKILL.md) | 0.0.8 | `/resolve-issue` | Run issue intake through configured delivery with durable recovery and fresh host authority. |
 | [resolve-pr](skills/resolve-pr/SKILL.md) | 0.0.2 | `/resolve-pr` | Take over an existing PR and route its review findings, failing checks and verification toward merge readiness. |
 | [resolve-ci](skills/resolve-ci/SKILL.md) | 0.0.2 | `/resolve-ci` | Reproduce one CI failure locally, find its cause and verify the fix. |
 | [resume-task](skills/resume-task/SKILL.md) | 0.0.2 | `/resume-task` | Restore an interrupted task from its journal and the current tree, then name the stage to continue. |

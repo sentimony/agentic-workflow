@@ -3,7 +3,7 @@
 The historical entries below were reconstructed from annotated release tags and
 Git commit subjects. Skill changelogs retain the detailed skill history.
 
-## [0.0.41] - 2026-12-18
+## [0.0.41] - 2026-12-19
 
 1. specify 0.0.19, plan-craft 0.0.22, implement 0.0.21, verify 0.0.20, cr-request 0.0.30, cr-received 0.0.24, finalize 0.0.20: under `--auto` a critical question goes only to the agent CLIs the user configured as consultants, and each Security Model names that data flow and that the workflow host, not the skill, runs the consultation.
 2. resolve-issue 0.0.8: consultation routing uses the same wording for a critical question under auto.

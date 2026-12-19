@@ -2,7 +2,8 @@
 
 ## [0.0.30] - 2026-12-18
 
-1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow.
+1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow and that the workflow host, not the skill, runs the consultation.
+2. Owner adapter: `validate` accepts an en dash or em dash after an axis verdict as well as a hyphen, and a count mismatch names both the Summary counts and the counts of the listed findings (ihororlovskyi/skills-aiassist#197).
 
 ## [0.0.29] - 2026-12-11
 

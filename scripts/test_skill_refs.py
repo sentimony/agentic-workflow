@@ -94,6 +94,17 @@ class SkillRefs(unittest.TestCase):
         files = {'skills/pair/SKILL.md': '# pair\n\nThen run `own`.\n'}
         self.assertEqual(self.run_check(files, isolated=['own'])[0], 0)
 
+    def test_own_skill_name_in_the_foreign_snapshot_is_an_error(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            tree(repo, {'skills/own/SKILL.md': '# own\n', 'skills/pair/SKILL.md': '# pair\n'})
+            snapshot(repo, ['other-skill', 'pair'])
+            err = io.StringIO()
+            with no_network(), contextlib.redirect_stderr(err):
+                code = refs.main(['--root', str(repo)])
+        self.assertEqual(code, 2)
+        self.assertIn('own skill name also in the foreign snapshot: pair', err.getvalue())
+
     def test_unknown_isolated_skill_is_an_error(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(self.run_check({}, isolated=['missing'])[0], 2)

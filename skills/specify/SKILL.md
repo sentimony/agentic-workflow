@@ -65,10 +65,10 @@ Credentials and secrets never go into the handoff sentence of the `direct` route
 a request mentions a token, password, or key, the sentence uses a placeholder name such
 as `<API_TOKEN>` and never the value.
 
-The `direct` route writes no spec file. It hands `implement` one sentence that carries
+The `direct` route writes no spec file. It hands implementation one sentence that carries
 the domain values of the request (names, numbers, behavior), so that a test can
 reproduce exactly that case, and ends the result here; under `--auto` it starts
-`implement --auto` with that sentence in the same turn.
+implementation with `--auto` and that sentence in the same turn.
 
 ## Step 1. State the contract
 
@@ -330,10 +330,10 @@ approval `plan-craft` follows the transition rules above. The skill makes no net
 calls of its own, never writes code, and never pushes.
 Secrets stay out of the spec and the handoff sentence; only placeholder names appear.
 
-Consultations: under `--auto`, a critical question and the context it needs may go to the
-agent CLIs the user configured as consultants for the project, and each CLI may send it to
-its own vendor's service; nothing goes to a CLI that is not configured, and secrets stay
-out of the question.
+Consultations: under `--auto`, the workflow host, not this skill, may put a critical
+question and the context it needs to the agent CLIs the user configured as consultants for
+the project, and each CLI may send it to its own vendor's service; nothing goes to a CLI
+that is not configured, and secrets stay out of the question.
 
 ## References
 

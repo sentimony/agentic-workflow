@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.8] - 2026-12-19
+
+1. Consultation routing words a critical question under auto the way the stage skills do: it goes once to each agent CLI the user configured as a consultant for the project, other than the active executor, and nothing is sent without such a configuration.
+
 ## [0.0.7] - 2026-12-08
 
 1. Route selected external plan reviews through intake, including zero findings, before

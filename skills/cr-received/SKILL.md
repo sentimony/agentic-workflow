@@ -395,6 +395,9 @@ this work, and standalone the user decides:
 - the Round rule stopped the loop: the report ends stating that the round limit is
   reached and the work awaits the user.
 
+Nothing follows the route: the report has no closing sentence that advises or recommends an
+action (what to verify, review, or fix), in any language.
+
 Replies to the reviewer (including the narrow authorized automatic actions) follow
 [return.md](return.md).
 
@@ -428,10 +431,10 @@ round's own paths locally (step 9) and never pushes or merges.
 Network access is limited to reading and authorized review actions through a configured
 tool, including the narrow automatic exception in [return.md](return.md).
 
-Consultations: under `--auto`, a critical question and the context it needs may go to the
-agent CLIs the user configured as consultants for the project, and each CLI may send it to
-its own vendor's service; nothing goes to a CLI that is not configured, and secrets stay
-out of the question.
+Consultations: under `--auto`, the workflow host, not this skill, may put a critical
+question and the context it needs to the agent CLIs the user configured as consultants for
+the project, and each CLI may send it to its own vendor's service; nothing goes to a CLI
+that is not configured, and secrets stay out of the question.
 
 ## References
 

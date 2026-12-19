@@ -173,7 +173,12 @@ def main(argv=None):
     if args.compare_snapshot:
         return compare_snapshot(root)
     snapshot = read_snapshot(root)
-    foreign = sorted({name for source in snapshot['sources'] for name in source['skills']} - set(own_skills(root)))
+    snapshot_names = {name for source in snapshot['sources'] for name in source['skills']}
+    shared = sorted(snapshot_names & set(own_skills(root)))
+    if shared:
+        print('own skill name also in the foreign snapshot: ' + ', '.join(shared), file=sys.stderr)
+        return 2
+    foreign = sorted(snapshot_names)
     missing = [s for s in args.isolated if not (root / 'skills' / s / 'SKILL.md').is_file()]
     if missing:
         print('unknown isolated skill: ' + ', '.join(missing), file=sys.stderr)

@@ -6,9 +6,11 @@
 2. Construct `make_consultant(core, host)` only from an explicitly installed/allowlisted
    core and a consultation/read-only HostContext without integration binding. This
    wrapper uses its actual `parse_request`/`dispatch` API; it never searches sibling plugins.
-3. `critical_question` with auto attempts every configured family other than the active
-   executor once, with the same question/scope/target. For a delegated external executor,
-   the main host contributes its own opinion without recursively invoking its own CLI.
+3. `critical_question` with auto goes once to each agent CLI the user configured as a
+   consultant for the project, other than the active executor, with the same
+   question/scope/target; with none configured nothing is sent. For a delegated external
+   executor, the main host contributes its own opinion without recursively invoking its
+   own CLI.
    Unknown/unavailable/timeout results remain visible and are never counted as agreement.
 4. After bounded attempts, present one question with facts, options, recommendation,
    disagreements and unavailable consultants. Consensus cannot approve a product change.

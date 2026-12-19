@@ -261,7 +261,8 @@ missing, a re-review needed, an open review finding to decide, a failing claim t
 `Outward` task awaiting confirmation, or the user's decision), and it says that the user
 decides when the Round rule stops the loop, naming the cause. `INCOMPLETE` and `BLOCKED`
 name the owner and the next action. The order of the stages is described by the
-`agentic-workflow` skill.
+`agentic-workflow` skill. The report ends with the verdict and the open gate in words, with
+no closing line that recommends or advises an action.
 
 Only `Review` lines whose mode is `code`, or `re-review` after a code review, count as a
 review of the implementation. A `Review` line with `mode document` (a spec
@@ -349,10 +350,10 @@ stage transitions above. It makes no network calls of its own;
 project checks that need the network run only as the project defines them, and a missing
 network gives `not verified`.
 
-Consultations: under `--auto`, a critical question and the context it needs may go to the
-agent CLIs the user configured as consultants for the project, and each CLI may send it to
-its own vendor's service; nothing goes to a CLI that is not configured, and secrets stay
-out of the question.
+Consultations: under `--auto`, the workflow host, not this skill, may put a critical
+question and the context it needs to the agent CLIs the user configured as consultants for
+the project, and each CLI may send it to its own vendor's service; nothing goes to a CLI
+that is not configured, and secrets stay out of the question.
 
 ## References
 

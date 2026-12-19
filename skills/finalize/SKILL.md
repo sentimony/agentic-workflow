@@ -245,7 +245,8 @@ the body and handoff. A draft records what remains unverified.
 **Work on the base branch.** When the verified work sits on the base itself, `merge` is
 hidden: there is nothing to fast-forward. `pr` then creates a branch from `HEAD` named by
 the project's or the user's convention, commits the work by the checkpoint rule in step
-3, runs `verify` on the new `HEAD` or goes on as `pr --draft`, pushes, and opens the PR.
+3, runs `verify` on the new `HEAD` (under `--auto` that run returns to the `pr` action, and a
+full `PASS` suffices to push) or goes on as `pr --draft`, pushes, and opens the PR.
 The local base stays as it is; the report says how many commits it is ahead of
 `origin/<base>` (`git rev-list --count origin/<base>..<base>`).
 
@@ -400,10 +401,10 @@ other commands listed under Prohibitions, and never prints credentials. Post-mer
 evidence publication belongs to `implement` under its separate explicit authority;
 this option choice grants no evidence-comment or production permission.
 
-Consultations: under `--auto`, a critical question and the context it needs may go to the
-agent CLIs the user configured as consultants for the project, and each CLI may send it to
-its own vendor's service; nothing goes to a CLI that is not configured, and secrets stay
-out of the question.
+Consultations: under `--auto`, the workflow host, not this skill, may put a critical
+question and the context it needs to the agent CLIs the user configured as consultants for
+the project, and each CLI may send it to its own vendor's service; nothing goes to a CLI
+that is not configured, and secrets stay out of the question.
 
 ## References
 

@@ -5,7 +5,10 @@ Git commit subjects. Skill changelogs retain the detailed skill history.
 
 ## [0.0.41] - 2026-12-18
 
-1. specify 0.0.19, plan-craft 0.0.22, implement 0.0.21, verify 0.0.20, cr-request 0.0.30, cr-received 0.0.24, finalize 0.0.20: under `--auto` a critical question goes only to the agent CLIs the user configured as consultants, and each Security Model names that data flow.
+1. specify 0.0.19, plan-craft 0.0.22, implement 0.0.21, verify 0.0.20, cr-request 0.0.30, cr-received 0.0.24, finalize 0.0.20: under `--auto` a critical question goes only to the agent CLIs the user configured as consultants, and each Security Model names that data flow and that the workflow host, not the skill, runs the consultation.
+2. resolve-issue 0.0.8: consultation routing uses the same wording for a critical question under auto.
+3. specify, plan-craft, verify, cr-request, cr-received, finalize: the direct route of specify names the implementation stage, verify and cr-received reports end without an advisory closing line, finalize states the return to `pr` after the work-on-base verify run under `--auto`, plan-craft gains a staging recipe for renames and deletes, and the review adapter accepts any dash after an axis verdict and prints both counts on a mismatch.
+4. `scripts/check_skill_refs.py` fails when an own skill name also appears in the foreign skill snapshot.
 
 ## [0.0.40] - 2026-12-12
 

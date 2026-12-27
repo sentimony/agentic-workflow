@@ -1121,6 +1121,8 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
                              ('Coverage: files 2/2; skipped: none.py', 'skipped: none.py'),
                              ('Coverage: files 2/2; skipped: none/c.py - rest', 'skipped: none/c.py'),
                              ('Coverage: files 2/2; skipped: none, except c.py', 'except c.py'),
+                             ('Coverage: files 2/2; skipped: none - except c.py', 'except c.py'),
+                             ('Coverage: files 2/2; skipped: none -  but not c.py', 'but not c.py'),
                              ('Coverage: All 2 files', 'has no "files <read>/<total>')):
             with self.subTest(line=line):
                 found = self.coverage(line)

@@ -494,10 +494,12 @@ def embed_parts(repo, identity, context, *, limit=None):
             raise ValueError('previous_tree must be a full tree ID')
         have = subprocess.run(['/usr/bin/git', '-C', str(repo), 'cat-file', '-e', previous + '^{tree}'],
                               capture_output=True, check=False).returncode == 0
-        if have:
+        # changed_files picks the same start, so the list and the diff agree.
+        if have and previous != tree:
             base = previous
         else:
-            note = 'Re-review diff unavailable: the previous tree is missing; the full target diff follows.\n'
+            note = ('Re-review diff unavailable: ' + ('no change since the previous tree' if have
+                    else 'the previous tree is missing') + '; the full target diff follows.\n')
     host = identity.get('record_host')
     omit = ()
     if host and Path(host).is_relative_to(Path(identity['repository'])):

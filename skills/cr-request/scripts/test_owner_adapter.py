@@ -1195,6 +1195,14 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.assertEqual(self.coverage(line, {'previous_tree': 'f' * 40})['files'], 2)
         current = self.request()['target_identity']['tree']
         self.assertEqual(self.coverage(line, {'previous_tree': current})['files'], 2)
+        for start, listed, note in ((current, 'b.py', True), ('f' * 40, 'b.py', True), (previous, 'c.py', False)):
+            with self.subTest(start=start):
+                context = self.prepare(context={'embed_diff': True, 'previous_tree': start})['context']
+                names, diff = context.split('Embedded target diff', 1)
+                self.assertIn('\n1. ' + listed + '\n', names)
+                self.assertEqual('+++ b/b.py' in diff, listed == 'b.py')
+                self.assertIn('+++ b/c.py', diff)
+                self.assertIs('the full target diff follows' in diff, note)
 
     def test_target_without_a_base_or_with_a_document_has_no_file_count(self):
         identity = adapter.capture_identity(self.repo, record_host='record.md')

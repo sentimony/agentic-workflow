@@ -146,3 +146,21 @@
     names each one that Git ignores (repository rules or the user's global excludes) and the worktree lacks: "missing on purpose, not a
     blocker, coverage gap", with the copy in the main checkout when it exists. The brief
     tells the reviewer that a missing imported instruction file is a coverage gap.
+21. File coverage. For a target with a `base` (committed or working, no document) `prepare`
+    lists the changed files with their number and asks for a `Coverage` line that begins with
+    `files <read>/<total>; skipped: none` or names the skipped paths. The list runs from `base`,
+    or from `previous_tree` in a re-review when that object exists, to the target tree, without
+    the record host; repeat `previous_tree` at `validate` and `intake`, as at `prepare`. The
+    `validate` and `intake` payloads then carry `coverage`: `files` (the count of the target),
+    `complete`, and `reason` when it is `false` (no `files` part, another total, or skipped
+    files). An incomplete report stays accepted, so a paid review is not lost; the host reports
+    the gap. `intake` also writes the result to `coverage.json` beside `review.md`, and the
+    execution role gets it with the selected review, so a later intake sees the gap too. The
+    round that closes such a gap reviews the whole boundary: leave `previous_tree` out. A
+    `previous_tree` equal to the target tree has no fix diff, so the list and the embedded
+    diff then run from `base`, with a note. The count is the reviewer's own statement: `complete: true` means it matches the
+    target, not that every file was read. The text after `skipped: none -` is prose about the
+    areas read: only a direct `except`, `excluding` or `but` is taken as a skipped file, and
+    any other wording is not judged, so a skipped file belongs in `skipped:` by path. The list is never cut, however long: a shortened
+    one would break the count, so split a very large change into review units. With `embed_diff`, a file
+    left out of the diff (lockfile, binary file, possible secret) counts as skipped.

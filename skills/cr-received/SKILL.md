@@ -3,7 +3,7 @@ name: cr-received
 description: Verifies each review finding against the current tree, decides accept, reject, partial, defer, or escalate with evidence, fixes only what holds up, then reports where the work goes next. Use when code review, PR comments, CI or static-analysis output, or reviewer suggestions need a decision before any fix.
 argument-hint: "[<review-path>... | PR #<n>] [--auto]"
 metadata:
-  version: "0.0.24"
+  version: "0.0.25"
   owner-adapter-role: "execution"
 license: MIT
 ---
@@ -111,8 +111,11 @@ report the coverage gap and end the report stating that the work awaits the user
 
 A result of a structured review already carries its structure; keep each field in the role
 [records.md](records.md) gives it. In short: an `UNASSESSED` axis is a
-coverage gap, never a pass; severity is the reviewer's label, not a fact; suggestions
-enter the fix scope only when the user asks; open questions go to the user. Each
+coverage gap, never a pass; so is a file count that does not match the change
+(`coverage` with `complete: false` in the selected review data or in `coverage.json` beside
+the review): decide the findings, and report the round as incomplete, not clean. Severity
+is the reviewer's label, not a fact; suggestions enter the fix scope only when the user
+asks; open questions go to the user. Each
 **Set aside** row gets a one-line ruling: it stays out of scope (and why), or the
 evidence makes it a finding with its own record. Nothing is promoted silently.
 
@@ -301,6 +304,11 @@ to do this. When the test cannot run there (dependencies, build state), say so.
 Ask for a scoped re-review (a fresh review against the new target identity) when a
 fix touched a public contract, security, data or schema, concurrency, or shared code,
 or when several fixes interact. A small, local, test-proven fix needs only its evidence.
+A round with an incomplete file count (step 1) needs another review of its whole original
+boundary, also with zero findings: a re-review of the fixes alone never reaches the files
+the round left out, so ask for it without a previous tree. The exception is a file no
+reviewer can judge as text (a lockfile, a binary file, a possible secret): name it as a
+coverage gap without a re-review.
 A re-review covers what changed, by a fresh reviewer with a full brief, never by resuming
 the earlier one. Verification runs after the fixes either way. Each review and fix pass is
 one round of the `review` loop:

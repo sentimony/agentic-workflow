@@ -5,13 +5,13 @@
 Agent skills for Claude Code, Codex, and other AI coding agents, packaged as the
 `agentflow` plugin.
 
-Version: `v0.0.41`
+Version: `v0.0.42`
 
 ## Plugins
 
 | Plugin | Version | Skills |
 | --- | --- | --- |
-| [agentflow](.) | 0.0.41 | agentic-workflow, resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cross-cr, cr-received, reverse-cross-cr, finalize |
+| [agentflow](.) | 0.0.42 | agentic-workflow, resolve-issue, resolve-pr, resolve-ci, resume-task, specify, plan-craft, implement, verify, cr-request, cross-cr, cr-received, reverse-cross-cr, finalize |
 
 ## Skills
 
@@ -22,9 +22,9 @@ Version: `v0.0.41`
 | [plan-craft](skills/plan-craft/SKILL.md) | 0.0.22 | `/plan-craft` | Turn an approved spec into a task plan with exact files, checks, and commits, ending in an execution record the chain fills in. |
 | [implement](skills/implement/SKILL.md) | 0.0.21 | `/implement` | Execute a plan with resumable task evidence; after merge, publish authorized completion evidence with readback or retain an explicit local pending record. |
 | [verify](skills/verify/SKILL.md) | 0.0.20 | `/verify` | Check completion claims on the pinned tree with isolated mutable dependencies and fresh target evidence; return PASS, FAIL, INCOMPLETE, or BLOCKED. |
-| [cr-request](skills/cr-request/SKILL.md) | 0.0.30 | `/cr-request` | Pin the exact change, state its intent, and dispatch a read-only reviewer; preserve the full report, evidence, and reviewer provenance. |
+| [cr-request](skills/cr-request/SKILL.md) | 0.0.31 | `/cr-request` | Pin the exact change, state its intent, and dispatch a read-only reviewer; preserve the full report, evidence, and reviewer provenance. |
 | [cross-cr](skills/cross-cr/SKILL.md) | 0.0.7 | `/cross-cr` | Review a pinned plan or implementation using selected read-only external agent CLIs and the workflow owner adapter. |
-| [cr-received](skills/cr-received/SKILL.md) | 0.0.24 | `/cr-received` | Verify each review finding against the current code, decide with evidence, fix only what holds up, and report per finding. |
+| [cr-received](skills/cr-received/SKILL.md) | 0.0.25 | `/cr-received` | Verify each review finding against the current code, decide with evidence, fix only what holds up, and report per finding. |
 | [reverse-cross-cr](skills/reverse-cross-cr/SKILL.md) | 0.0.1 | `/reverse-cross-cr` | Compare fixes proposed independently by Codex and Claude Code in linked worktrees, with Antigravity reviewing read-only. |
 | [finalize](skills/finalize/SKILL.md) | 0.0.20 | `/finalize` | Guard local readiness and strict merge eligibility; preserve post-merge evidence, remove proven transferred duplicates, and separately guard branch/workspace disposal. |
 | [resolve-issue](skills/resolve-issue/SKILL.md) | 0.0.8 | `/resolve-issue` | Run issue intake through configured delivery with durable recovery and fresh host authority. |

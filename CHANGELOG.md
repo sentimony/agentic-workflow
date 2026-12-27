@@ -3,6 +3,11 @@
 The historical entries below were reconstructed from annotated release tags and
 Git commit subjects. Skill changelogs retain the detailed skill history.
 
+## [0.0.42] - 2026-12-28
+
+1. cr-request 0.0.31: the owner adapter lists the changed files in the brief and compares the reviewer's stated count with the target; an incomplete count is returned to the host as a coverage gap (ihororlovskyi/skills-aiassist#394).
+2. cr-received 0.0.25: identical adapter copy; intake sees an incomplete count and does not report such a round as clean (ihororlovskyi/skills-aiassist#394).
+
 ## [0.0.41] - 2026-12-19
 
 1. specify 0.0.19, plan-craft 0.0.22, implement 0.0.21, verify 0.0.20, cr-request 0.0.30, cr-received 0.0.24, finalize 0.0.20: under `--auto` a critical question goes only to the agent CLIs the user configured as consultants, and each Security Model names that data flow and that the workflow host, not the skill, runs the consultation.

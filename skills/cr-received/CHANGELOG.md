@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.25] - 2026-12-28
+
+1. The owner adapter copy follows the review copy (identical), which compares the reviewer's stated file count with the changed files of the target. The selected review data carries that `coverage` result when the archive has it, and a round with `complete: false` is reported as incomplete, not clean, and needs another review of its whole boundary (ihororlovskyi/skills-aiassist#394).
+
 ## [0.0.24] - 2026-12-18
 
 1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow and that the workflow host, not the skill, runs the consultation.

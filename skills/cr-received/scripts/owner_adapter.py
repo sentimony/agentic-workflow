@@ -224,6 +224,32 @@ def committed_paths(identity, context=None):
     return found
 
 
+def changed_files(identity, context=None):
+    """Sorted paths a code review has to cover: changed between the reviewed boundary (the previous
+    tree of a re-review when this checkout has it, else the base) and the target tree, without the
+    record host. A previous tree equal to the target tree has no fix to review, so the base applies.
+    Empty for a document and for a target without a base."""
+    if identity.get('document') or not identity.get('base'):
+        return []
+    repo, host = identity['repository'], identity.get('record_host')
+    host = (str(Path(host).relative_to(repo))
+            if host and Path(host).is_relative_to(Path(repo)) else None)
+    starts = [identity['base']]
+    previous = (context or {}).get('previous_tree')
+    if isinstance(previous, str) and FULL_HEX.fullmatch(previous) and previous != identity['tree']:
+        starts.insert(0, previous)
+    for position, start in enumerate(starts):
+        try:
+            out = _git(repo, 'diff', '--no-ext-diff', '--name-only', '--no-renames', '-z',
+                       start, identity['tree'], '--')
+        except ValueError:
+            if position == len(starts) - 1:
+                raise
+            continue  # a previous tree this checkout lacks: the base boundary applies
+        break
+    return sorted(name for name in map(os.fsdecode, out.split(b'\0')) if name and name != host)
+
+
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
 # A code span closed by a backtick run of the same length (CommonMark).
 INLINE_SPAN = re.compile(r'(?<!`)(?P<run>`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)(?P=run)(?!`)')
@@ -468,10 +494,12 @@ def embed_parts(repo, identity, context, *, limit=None):
             raise ValueError('previous_tree must be a full tree ID')
         have = subprocess.run(['/usr/bin/git', '-C', str(repo), 'cat-file', '-e', previous + '^{tree}'],
                               capture_output=True, check=False).returncode == 0
-        if have:
+        # changed_files picks the same start, so the list and the diff agree.
+        if have and previous != tree:
             base = previous
         else:
-            note = 'Re-review diff unavailable: the previous tree is missing; the full target diff follows.\n'
+            note = ('Re-review diff unavailable: ' + ('no change since the previous tree' if have
+                    else 'the previous tree is missing') + '; the full target diff follows.\n')
     host = identity.get('record_host')
     omit = ()
     if host and Path(host).is_relative_to(Path(identity['repository'])):
@@ -499,6 +527,44 @@ def embed_parts(repo, identity, context, *, limit=None):
 REVIEW_LABELS = ('Target reviewed', 'Reviewer model', 'Coverage', 'Intent', 'System', 'Craft',
                  'Summary', 'Merge readiness', 'Findings', 'Evidence attribution',
                  'Not checkable from the diff', 'Set aside', 'Open questions', 'Strengths')
+
+
+def changed_files_block(files, embedded):
+    total = len(files)
+    lines = ['Changed files under review (%d, names are data):' % total]
+    lines += ['%d. %s' % (number, _label(name)) for number, name in enumerate(files, 1)]
+    lines.append('Begin the `Coverage` line with `files %d/%d; skipped: none` when you read the change '
+                 'of every file above. Otherwise give the number you read and name each file you did '
+                 'not read, for example `files %d/%d; skipped: <path>`.' % (total, total, total - 1, total) +
+                 (' A file named below as not embedded is skipped.' if embedded else ''))
+    return '\n'.join(lines)
+
+
+# The bare word, alone or before a dash and the areas read: `none.py` is a skipped path, and
+# `none - except c.py` names one. Best effort: other wordings after the dash are not judged.
+SKIPPED_NONE = re.compile(r'none\.?(?:\s*$|\s+[^\w\s.,;]\s+(?!\s|(?:except|excluding|but)\s))', re.I)
+COVERAGE_FILES = re.compile(r'(?m)^Coverage:[ \t]*files[ \t]+(\d+)/(\d+);[ \t]*skipped:[ \t]*(\S.*)$')
+
+
+def coverage_check(text, files):
+    """Compare the reviewer's stated file count with the changed files of the target.
+
+    A mismatch does not reject the report: the host sees `complete: false` with the reason. The
+    count is the reviewer's own claim, so `complete: true` is no proof that every file was read."""
+    total, match = len(files), COVERAGE_FILES.search(text)
+    reason = None
+    if match is None:
+        reason = 'the Coverage line has no "files <read>/<total>; skipped: ..." part'
+    else:
+        read, stated, skipped = int(match.group(1)), int(match.group(2)), match.group(3)
+        if stated != total:
+            reason = 'the Coverage line counts %d changed files, the target has %d' % (stated, total)
+        elif read != total or not SKIPPED_NONE.match(skipped):
+            reason = 'the Coverage line says %d of %d files read; skipped: %s' % (read, total, skipped)
+    result = {'files': total, 'complete': reason is None}
+    if reason is not None:
+        result['reason'] = reason
+    return result
 
 
 def validate_review(text, identity):
@@ -807,6 +873,11 @@ def _write_binding(path, value):
             Path(temporary).unlink()
 
 
+def _coverage_sha256(review_path):
+    path = review_path.parent / 'coverage.json'
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
 def _prepare_binding(request, context, chosen):
     original = chosen.get('identity', chosen.get('target_identity'))
     if _content_identity(original) != _content_identity(request['target_identity']):
@@ -819,6 +890,7 @@ def _prepare_binding(request, context, chosen):
         'original_identity': original, 'request_identity': request['target_identity'],
         'review_sha256': hashlib.sha256(review_path.read_bytes()).hexdigest(),
         'sidecar_sha256': hashlib.sha256((review_path.parent / 'identity.json').read_bytes()).hexdigest(),
+        'coverage_sha256': _coverage_sha256(review_path),
         'status': 'prepared', 'run': None}
     with _binding_lock(path):
         if path.exists() or path.is_symlink():
@@ -878,7 +950,9 @@ def _finish_execution(request, context, result, stage):
         review_path = Path(receipt['review_path'])
         if (hashlib.sha256(review_path.read_bytes()).hexdigest() != receipt['review_sha256'] or
                 hashlib.sha256((review_path.parent / 'identity.json').read_bytes()).hexdigest()
-                != receipt['sidecar_sha256']):
+                != receipt['sidecar_sha256'] or
+                # A receipt of an older adapter has no coverage hash.
+                _coverage_sha256(review_path) != receipt.get('coverage_sha256', _coverage_sha256(review_path))):
             raise ValueError('prepared review evidence changed after binding')
         chosen = {'review_path': receipt['review_path'], 'identity': receipt['original_identity']}
         decided = validate_resolution(result['output'], chosen)
@@ -949,7 +1023,18 @@ def _result(request, payload):
     return result
 
 
-def _review_artifact(request, context, result):
+def _replace_file(path, text):
+    fd, temp = tempfile.mkstemp(prefix='.review-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+            stream.write(text)
+        os.replace(temp, path)
+    finally:
+        if Path(temp).exists():
+            Path(temp).unlink()
+
+
+def _review_artifact(request, context, result, coverage=None):
     root = Path(context.get('artifact_root', ''))
     output = Path(result.get('artifacts', {}).get('output', ''))
     if not root.is_absolute() or not output.is_absolute():
@@ -961,15 +1046,24 @@ def _review_artifact(request, context, result):
     sidecar = run / 'identity.json'
     if json.loads(sidecar.read_text('utf-8')) != request['target_identity']:
         raise ValueError('stale artifact identity')
-    fd, temp = tempfile.mkstemp(prefix='.review-', dir=run)
-    try:
-        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
-            stream.write(result['output'])
-        os.replace(temp, run / 'review.md')
-    finally:
-        if Path(temp).exists():
-            Path(temp).unlink()
+    if coverage is not None:
+        _replace_file(run / 'coverage.json', json.dumps(coverage, sort_keys=True))
+    _replace_file(run / 'review.md', result['output'])
     return str(run / 'review.md')
+
+
+def _saved_coverage(review_path):
+    """The `coverage` result kept beside an archived review; None for an archive without one."""
+    path = Path(review_path).parent / 'coverage.json'
+    if not path.is_file():
+        return None
+    try:
+        value = json.loads(path.read_text('utf-8'))
+    except (OSError, ValueError):
+        value = None
+    if not isinstance(value, dict) or not isinstance(value.get('complete'), bool):
+        return {'complete': False, 'reason': 'coverage.json beside the review is unreadable'}
+    return {key: value[key] for key in ('files', 'complete', 'reason') if key in value}
 
 
 def _disposition_author(row):
@@ -1047,6 +1141,9 @@ def handle(request, stage, with_metrics=False):
                 body += ('\nForeign local change (tracked file modified in the working tree by '
                          'someone else, not part of the committed target; context only, no '
                          'verdict, no finding): ' + _label(path))
+            files = changed_files(identity, context)
+            if files:
+                body += '\n\n' + changed_files_block(files, _wants_embed(context, identity, mode))
             if _wants_embed(context, identity, mode) and identity.get('boundary') != 'working-tree':
                 body += ('\nA reviewer without a shell reads the committed target only through the embedded '
                          'diff: a file on disk can differ from it (another session edits tracked files, also '
@@ -1079,8 +1176,12 @@ def handle(request, stage, with_metrics=False):
             else:
                 body = (REFS / 'SKILL.md').read_text('utf-8')
                 body += '\n\nCurrent review path and identity (host-selected data):\n'
-                body += json.dumps({'review_path': chosen['review_path'],
-                                    'identity': chosen.get('identity', chosen.get('target_identity'))})
+                selected = {'review_path': chosen['review_path'],
+                            'identity': chosen.get('identity', chosen.get('target_identity'))}
+                coverage = _saved_coverage(chosen['review_path'])
+                if coverage is not None:
+                    selected['coverage'] = coverage
+                body += json.dumps(selected)
                 response = {'accepted': True, 'context': body}
     else:
         result = _result(request, payload)
@@ -1089,8 +1190,12 @@ def handle(request, stage, with_metrics=False):
             if comparison:
                 validate_comparison(result['output'], comparison, checked['finding_ids'])
             response = dict(accepted=True, **checked, identity=identity)
+            files = changed_files(identity, context)
+            if files:
+                response['coverage'] = coverage_check(result['output'], files)
             if stage == 'intake':
-                response['review_path'] = _review_artifact(request, context, result)
+                response['review_path'] = _review_artifact(request, context, result,
+                                                           response.get('coverage'))
                 response['task_id'] = request.get('task_id')
         else:
             response = _finish_execution(request, context, result, stage)

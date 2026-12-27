@@ -3,7 +3,7 @@ name: cr-request
 description: Pins a change and its tree fingerprint, then dispatches a read-only reviewer for separate verdicts and evidence-backed findings. Use when a finished task, branch, pull request, uncommitted work since a ref, or a spec or plan needs an independent review.
 argument-hint: "[<base-ref>] [<spec-path>] [--exclude <path>] [--auto]"
 metadata:
-  version: "0.0.30"
+  version: "0.0.31"
   owner-adapter-role: "review"
 license: MIT
 ---
@@ -50,7 +50,9 @@ plan, intent comes from the conversation and commit messages; no journal is writ
       is the `output` field of the run's `artifacts.output` JSON (or of `show`), not the
       file itself. Accepted means the report is complete; a rejection names the missing label
       and says it is missing from the reviewer response. Findings may carry a numbered-list
-      prefix before the ID (`1. R1-F1 [Minor]`).
+      prefix before the ID (`1. R1-F1 [Minor]`). For a target with a base the payload also has
+      `coverage`: with `complete: false` report its `reason` as a coverage gap, and do not
+      treat the verdicts as a clean review of the whole change.
    4. `<adapter> --stage intake` with the same envelope, plus `task_id` at the top level
       of the envelope, next to `stage`, never inside `payload` (full example in
       [owner adapter](owner-adapter.md), item 19). Needs
@@ -72,7 +74,8 @@ plan, intent comes from the conversation and commit messages; no journal is writ
    with the reason and never cut. `--exclude <path>` (repeatable) names untracked files
    that are not part of the change: the host passes them as `exclude` at every stage, the
    brief names them as a coverage gap, and the reviewer does not read them. A re-review
-   passes the `Tree` of the previous round as `previous_tree` and gets only the fix diff.
+   passes the `Tree` of the previous round as `previous_tree` and gets only the fix diff;
+   after a round with `complete: false` it leaves `previous_tree` out.
    The host passes the complete owner target identity (with `base`) in its host JSON; the
    launcher's automatic identity does not fit this adapter. Details:
    [owner adapter](owner-adapter.md), item 13.

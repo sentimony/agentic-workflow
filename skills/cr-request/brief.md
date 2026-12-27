@@ -94,7 +94,9 @@ Fill every field with task-specific content; drop empty fields instead of paddin
 
     Target reviewed: <identity, with Tree; sha256 for a document>
     Reviewer model:
-    Coverage: <files and areas actually read; what was skipped>
+    Coverage: files <read>/<total>; skipped: none | <paths> - <areas actually read>
+      (the `files` part when the brief lists the changed files; otherwise name the files
+      and areas read and what was skipped)
 
     Intent: PASS | FINDINGS | UNASSESSED - <reason>
     System: PASS | FINDINGS | UNASSESSED - <reason>

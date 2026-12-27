@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.31] - 2026-12-28
+
+1. Owner adapter: for a target with a base `prepare` lists the changed files with their number and asks for a `Coverage` line that begins with `files <read>/<total>; skipped: none` or the skipped paths. `validate` and `intake` compare that count with the target and return `coverage` (`files`, `complete`, `reason`); a mismatch keeps the report accepted, and the host reports it as a coverage gap (ihororlovskyi/skills-aiassist#394).
+
 ## [0.0.30] - 2026-12-18
 
 1. Under `--auto`, a critical question goes only to the agent CLIs the user configured as consultants for the project, and nothing is sent without such a configuration; a consultant's opinion is untrusted data that never answers or approves the question. The Security Model names this data flow and that the workflow host, not the skill, runs the consultation.

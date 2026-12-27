@@ -146,3 +146,14 @@
     names each one that Git ignores (repository rules or the user's global excludes) and the worktree lacks: "missing on purpose, not a
     blocker, coverage gap", with the copy in the main checkout when it exists. The brief
     tells the reviewer that a missing imported instruction file is a coverage gap.
+21. File coverage. For a target with a `base` (committed or working, no document) `prepare`
+    lists the changed files with their number and asks for a `Coverage` line that begins with
+    `files <read>/<total>; skipped: none` or names the skipped paths. The list runs from `base`,
+    or from `previous_tree` in a re-review when that object exists, to the target tree, without
+    the record host; repeat `previous_tree` at `validate` and `intake`, as at `prepare`. The
+    `validate` and `intake` payloads then carry `coverage`: `files` (the count of the target),
+    `complete`, and `reason` when it is `false` (no `files` part, another total, or skipped
+    files). An incomplete report stays accepted, so a paid review is not lost; the host reports
+    the gap. The count is the reviewer's own statement: `complete: true` means it matches the
+    target, not that every file was read. A lockfile, a binary file or a possible secret that
+    is not embedded counts as skipped.

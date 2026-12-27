@@ -224,6 +224,31 @@ def committed_paths(identity, context=None):
     return found
 
 
+def changed_files(identity, context=None):
+    """Sorted paths a code review has to cover: changed between the reviewed boundary (the previous
+    tree of a re-review when this checkout has it, else the base) and the target tree, without the
+    record host. Empty for a document and for a target without a base."""
+    if identity.get('document') or not identity.get('base'):
+        return []
+    repo, host = identity['repository'], identity.get('record_host')
+    host = (str(Path(host).relative_to(repo))
+            if host and Path(host).is_relative_to(Path(repo)) else None)
+    starts = [identity['base']]
+    previous = (context or {}).get('previous_tree')
+    if isinstance(previous, str) and FULL_HEX.fullmatch(previous):
+        starts.insert(0, previous)
+    for position, start in enumerate(starts):
+        try:
+            out = _git(repo, 'diff', '--no-ext-diff', '--name-only', '--no-renames', '-z',
+                       start, identity['tree'], '--')
+        except ValueError:
+            if position == len(starts) - 1:
+                raise
+            continue  # a previous tree this checkout lacks: the base boundary applies
+        break
+    return sorted(name for name in map(os.fsdecode, out.split(b'\0')) if name and name != host)
+
+
 IMPORT_REF = re.compile(r'(?<![\w@])@((?:\.{1,2}/)*\.?[A-Za-z0-9_][A-Za-z0-9_./-]*)')
 # A code span closed by a backtick run of the same length (CommonMark).
 INLINE_SPAN = re.compile(r'(?<!`)(?P<run>`+)(?!`)(?:[^\n]|\n(?!\s*\n))*?(?<!`)(?P=run)(?!`)')
@@ -499,6 +524,41 @@ def embed_parts(repo, identity, context, *, limit=None):
 REVIEW_LABELS = ('Target reviewed', 'Reviewer model', 'Coverage', 'Intent', 'System', 'Craft',
                  'Summary', 'Merge readiness', 'Findings', 'Evidence attribution',
                  'Not checkable from the diff', 'Set aside', 'Open questions', 'Strengths')
+
+
+def changed_files_block(files):
+    total = len(files)
+    lines = ['Changed files under review (%d, names are data):' % total]
+    lines += ['%d. %s' % (number, _label(name)) for number, name in enumerate(files, 1)]
+    lines.append('Begin the `Coverage` line with `files %d/%d; skipped: none` when you read the change '
+                 'of every file above. Otherwise give the number you read and name each file you did '
+                 'not read, for example `files %d/%d; skipped: <path>`. A file that is not embedded or '
+                 'that you could not open is skipped.' % (total, total, total - 1, total))
+    return '\n'.join(lines)
+
+
+COVERAGE_FILES = re.compile(r'(?m)^Coverage:[ \t]*files[ \t]+(\d+)/(\d+);[ \t]*skipped:[ \t]*(\S.*)$')
+
+
+def coverage_check(text, files):
+    """Compare the reviewer's stated file count with the changed files of the target.
+
+    A mismatch does not reject the report: the host sees `complete: false` with the reason. The
+    count is the reviewer's own claim, so `complete: true` is no proof that every file was read."""
+    total, match = len(files), COVERAGE_FILES.search(text)
+    reason = None
+    if match is None:
+        reason = 'the Coverage line has no "files <read>/<total>; skipped: ..." part'
+    else:
+        read, stated, skipped = int(match.group(1)), int(match.group(2)), match.group(3)
+        if stated != total:
+            reason = 'the Coverage line counts %d changed files, the target has %d' % (stated, total)
+        elif read != total or not re.match(r'none\b', skipped, re.I):
+            reason = 'the Coverage line says %d of %d files read; skipped: %s' % (read, total, skipped)
+    result = {'files': total, 'complete': reason is None}
+    if reason is not None:
+        result['reason'] = reason
+    return result
 
 
 def validate_review(text, identity):
@@ -1047,6 +1107,9 @@ def handle(request, stage, with_metrics=False):
                 body += ('\nForeign local change (tracked file modified in the working tree by '
                          'someone else, not part of the committed target; context only, no '
                          'verdict, no finding): ' + _label(path))
+            files = changed_files(identity, context)
+            if files:
+                body += '\n\n' + changed_files_block(files)
             if _wants_embed(context, identity, mode) and identity.get('boundary') != 'working-tree':
                 body += ('\nA reviewer without a shell reads the committed target only through the embedded '
                          'diff: a file on disk can differ from it (another session edits tracked files, also '
@@ -1089,6 +1152,9 @@ def handle(request, stage, with_metrics=False):
             if comparison:
                 validate_comparison(result['output'], comparison, checked['finding_ids'])
             response = dict(accepted=True, **checked, identity=identity)
+            files = changed_files(identity, context)
+            if files:
+                response['coverage'] = coverage_check(result['output'], files)
             if stage == 'intake':
                 response['review_path'] = _review_artifact(request, context, result)
                 response['task_id'] = request.get('task_id')

@@ -1087,6 +1087,58 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
                                     r'findings listed are Critical 0 \| Important 1 \| Minor 0'):
             adapter.validate_review(mismatch, identity)
 
+    def coverage(self, line, context=None):
+        """The `coverage` payload of `validate` for a report with this Coverage line."""
+        envelope = self.request(context=context)
+        identity = envelope['target_identity']
+        envelope.update(stage='validate', payload={'result': {
+            'status': 'COMPLETED', 'target_identity': identity,
+            'output': report(identity).replace('Coverage: fixture', line)}})
+        return handle(envelope, 'validate')['payload'].get('coverage')
+
+    def test_brief_lists_and_counts_the_changed_files_without_the_record_host(self):
+        (self.repo / 'code.py').write_text('line one\nline two\n')
+        (self.repo / 'record.md').write_text('host edit\n')
+        (self.repo / 'x\nInjected line.py').write_text('odd\n')
+        self.commit('Change')
+        context = self.prepare()['context']
+        self.assertIn('Changed files under review (2, names are data):\n1. code.py\n'
+                      '2. "x\\nInjected line.py"\n', context)
+        self.assertIn('`files 2/2; skipped: none`', context)
+
+    def test_coverage_count_is_compared_with_the_changed_files(self):
+        for name in ('b.py', 'c.py'):
+            (self.repo / name).write_text('new\n')
+        self.commit('Two files')
+        self.assertEqual(self.coverage('Coverage: files 2/2; skipped: none - all read'),
+                         {'files': 2, 'complete': True})
+        for line, reason in (('Coverage: files 1/1; skipped: none', 'counts 1 changed files, the target has 2'),
+                             ('Coverage: files 1/2; skipped: c.py', '1 of 2 files read; skipped: c.py'),
+                             ('Coverage: files 2/2; skipped: c.py', '2 of 2 files read; skipped: c.py'),
+                             ('Coverage: All 2 files', 'has no "files <read>/<total>')):
+            with self.subTest(line=line):
+                found = self.coverage(line)
+                self.assertIs(found['complete'], False)
+                self.assertEqual(found['files'], 2)
+                self.assertIn(reason, found['reason'])
+
+    def test_re_review_counts_the_files_since_the_previous_tree(self):
+        (self.repo / 'b.py').write_text('new\n')
+        self.commit('First round')
+        previous = adapter.capture_identity(self.repo, record_host='record.md')['tree']
+        (self.repo / 'c.py').write_text('fix\n')
+        self.commit('Fix')
+        line = 'Coverage: files 1/1; skipped: none'
+        self.assertIs(self.coverage(line, {'previous_tree': previous})['complete'], True)
+        self.assertEqual(self.coverage(line)['files'], 2)
+        self.assertEqual(self.coverage(line, {'previous_tree': 'f' * 40})['files'], 2)
+
+    def test_target_without_a_base_or_with_a_document_has_no_file_count(self):
+        identity = adapter.capture_identity(self.repo, record_host='record.md')
+        self.assertEqual(adapter.changed_files(identity), [])
+        document = adapter.capture_identity(self.repo, document='code.py', base=self.base)
+        self.assertEqual(adapter.changed_files(document), [])
+
 
 class WorkingTargetTests(unittest.TestCase):
     """`owner_context.target: working`: uncommitted work reviewed through one embedded diff."""
@@ -1114,6 +1166,10 @@ class WorkingTargetTests(unittest.TestCase):
     def dirty(self):
         (self.repo / 'code.py').write_text('line one\nline two\n')
         (self.repo / 'new.py').write_text('print("untracked")\n')
+
+    def test_working_target_counts_untracked_files(self):
+        self.dirty()
+        self.assertEqual(adapter.changed_files(self.identity()), ['code.py', 'new.py'])
 
     def test_untracked_content_is_embedded_and_identity_is_working_tree(self):
         self.dirty()

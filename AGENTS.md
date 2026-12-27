@@ -195,6 +195,11 @@
 - Branches are squash-merged into `main` via PR.
 - The signs §1-§9 are permanent identifiers of the rules, not their order in this document. §4 covers
   only the local checkout and branch: the limits on commits, pushes and tags hold after a squash too.
+- The delivery contracts hold together with §3 and §4 in this repository. Clean up by §4 only when the
+  disposal conditions of `skills/finalize/cleanup.md` are met too. In the steps after the merge of
+  `skills/finalize/squash.md` §3 wins: put the task's worktree on
+  `git switch --detach refs/remotes/origin/main` instead of `main`, and update the main checkout only
+  when it has no uncommitted changes.
 - §2 In replies to the user, give every mention of an issue, pull request or merge request as a
   Markdown link to it (`[#247](https://github.com/<owner>/<repo>/pull/247)`, from another
   repository `[<owner>/<repo>#66](...)`), in lists and tables too: the Claude Code terminal

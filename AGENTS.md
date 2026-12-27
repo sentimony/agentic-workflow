@@ -192,5 +192,53 @@
   `description` before and after and against trigger cases. A `description` that grew in the
   plan is a review finding, not a minor point.
 - License: MIT, Ihor Orlovskyi.
-- Branches: `YYMMDD-dev-session`, squash-merged into `main` via PR.
+- Branches are squash-merged into `main` via PR.
+- The signs §1-§9 are permanent identifiers of the rules, not their order in this document. §4 covers
+  only the local checkout and branch: the limits on commits, pushes and tags hold after a squash too.
+- The skills in `skills/` are written for any project; in this repository §3 and §4 combine with them
+  like this:
+  - §3 sets the branch and the worktree of a task and wins over a skill's default: do not work in place
+    in the main checkout (`skills/implement/isolation.md`), and after the merge
+    (`skills/finalize/squash.md`) put the task's worktree on
+    `git switch --detach refs/remotes/origin/main` instead of `main` and update the main checkout only
+    when it has no uncommitted changes.
+  - Worktrees inside a task are its parts, not new tasks: the branch of a parallel subagent starts from
+    the controller's branch, and temporary detached worktrees stay as the skills describe them.
+  - Clean up by §4 only when the disposal conditions of `skills/finalize/cleanup.md` are met too.
+- §2 In replies to the user, give every mention of an issue, pull request or merge request as a
+  Markdown link to it (`[#247](https://github.com/<owner>/<repo>/pull/247)`, from another
+  repository `[<owner>/<repo>#66](...)`), in lists and tables too: the Claude Code terminal
+  makes a link clickable, and a bare number is not.
+- §3 One task, one worktree: make a new branch only together with its worktree from the fresh
+  `origin/main` (`git fetch origin`, then
+  `git worktree add --no-track -b <branch> <path> refs/remotes/origin/main`). The main checkout (the
+  first path of `git worktree list`) always stays on the fresh `main`: make no branch and do no task
+  in it. Update it (`git merge --ff-only refs/remotes/origin/main`) only when it has no uncommitted
+  changes. Do not switch a worktree to `main`: a branch checked out in a worktree blocks
+  `git switch main` in the main checkout.
+- §4 After a squash merge bring the main checkout to the fresh `main` (`git fetch origin`, on another
+  branch also `git switch main`, then `git merge --ff-only refs/remotes/origin/main`), remove the
+  worktree of the merged branch (`git worktree remove <path>`; it deletes the ignored files in it
+  without a message: first copy to the main checkout those whose content no command can bring back (a
+  filled `.env/` file, say), overwrite nothing there, and when a file there differs or a copy fails,
+  keep the worktree and report it) and delete the merged local branch with `git branch -D <branch>`: Git
+  does not see a squashed branch as merged, so `git branch -d` may refuse it. Leave a main checkout with
+  uncommitted changes, or on the branch of another open PR, as it is and report it. Remove the worktree
+  and the branch only when both checks hold: `git rev-parse --verify refs/heads/<branch>` prints the
+  merged head of the PR (`gh pr view <n> --json headRefOid`), and merging the branch into `origin/main`
+  would change nothing: `git merge-tree --write-tree refs/remotes/origin/main refs/heads/<branch>`
+  succeeds and prints the same tree as `git rev-parse --verify "refs/remotes/origin/main^{tree}"`. On an
+  error or a difference keep both and tell the user which check failed.
+- §6 Name a new branch `YYMMDDtHHMM-dev-session` by the current local date and time (a lowercase `t`,
+  `date +%y%m%dt%H%M`), without a topic or a version number.
+- §7 Uncommitted changes you did not make (the user's or another session's) are valid: work on top of
+  them, do not revert them, and do not include them in your commits unless asked.
+- §8 The user's personal preferences are in the gitignored `AGENTS.local.md` beside this file: when it
+  exists, read it before the first reply. In a worktree without it, read the one in the main checkout
+  (the first path of `git worktree list`). Where the two files disagree, this one wins.
+  @AGENTS.local.md
+- §9 Before a commit, merge or PR open the skill `git-gotchas`; before a shell script or a scripted text
+  edit, `shell-gotchas`; before running a subagent or an agent CLI, `agent-cli-gotchas`; before editing
+  a workflow, `actions-gotchas`. When the one you need is not installed, name it in one line of the
+  final reply and go on without it.
 - English only, plain hyphen.

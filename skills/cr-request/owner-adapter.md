@@ -159,6 +159,8 @@
     round that closes such a gap reviews the whole boundary: leave `previous_tree` out. A
     `previous_tree` equal to the target tree has no fix diff, so the list and the embedded
     diff then run from `base`, with a note. The count is the reviewer's own statement: `complete: true` means it matches the
-    target, not that every file was read. The list is never cut, however long: a shortened
+    target, not that every file was read. The text after `skipped: none -` is prose about the
+    areas read: only a direct `except`, `excluding` or `but` is taken as a skipped file, and
+    any other wording is not judged, so a skipped file belongs in `skipped:` by path. The list is never cut, however long: a shortened
     one would break the count, so split a very large change into review units. With `embed_diff`, a file
     left out of the diff (lockfile, binary file, possible secret) counts as skipped.

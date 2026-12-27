@@ -1163,6 +1163,21 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
 
         self.assertIs(selected()['coverage']['complete'], False)
         self.assertEqual(selected()['coverage']['files'], 1)
+        output = 'R2-security-specialist-F1 REJECT - fixture\n' + '\n'.join(
+            label + ': ' + ('verification' if label == 'Route' else 'none') for label in (
+                'Changed paths', 'Previous verification', 'Checks to rerun', 'Re-review', 'Blocking',
+                'Deferred', 'Rulings for the execution record', 'Durable rulings', 'Route'))
+        finish = dict(receiver, stage='validate', task_id='task1', session_id='s', run_id='r',
+                      provider_id='p', payload={'result': {
+                          'status': 'COMPLETED', 'target_identity': identity, 'output': output}})
+        self.assertTrue(handle(finish, 'validate')['payload']['accepted'])
+        saved = (run / 'coverage.json').read_text()
+        for changed in ('{"complete": true}', None):
+            with self.subTest(changed=changed):
+                (run / 'coverage.json').write_text(changed) if changed else (run / 'coverage.json').unlink()
+                with self.assertRaisesRegex(ValueError, 'evidence changed after binding'):
+                    handle(finish, 'validate')
+                (run / 'coverage.json').write_text(saved)
         (run / 'coverage.json').write_text('broken')
         self.assertIn('unreadable', selected()['coverage']['reason'])
         (run / 'coverage.json').unlink()

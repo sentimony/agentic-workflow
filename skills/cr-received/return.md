@@ -9,7 +9,8 @@ Ambiguous intake requests input before launch. The adapter grants no new permiss
 An owner-validated proposal comparison takes the local decision-only intake path. Keep
 the exact candidate hashes and comparison round with the decision. Return its journal
 lines to the host without writing the record or the source. A completed clean round with
-no active findings returns `Received R<n>: none Re-review: not needed`.
+no active findings returns `Received R<n>: none Re-review: not needed`, or
+`Re-review: needed` when step 8 asks for one because of an incomplete file count.
 
 ## Repeat call
 

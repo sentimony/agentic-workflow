@@ -869,6 +869,11 @@ def _write_binding(path, value):
             Path(temporary).unlink()
 
 
+def _coverage_sha256(review_path):
+    path = review_path.parent / 'coverage.json'
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
 def _prepare_binding(request, context, chosen):
     original = chosen.get('identity', chosen.get('target_identity'))
     if _content_identity(original) != _content_identity(request['target_identity']):
@@ -881,6 +886,7 @@ def _prepare_binding(request, context, chosen):
         'original_identity': original, 'request_identity': request['target_identity'],
         'review_sha256': hashlib.sha256(review_path.read_bytes()).hexdigest(),
         'sidecar_sha256': hashlib.sha256((review_path.parent / 'identity.json').read_bytes()).hexdigest(),
+        'coverage_sha256': _coverage_sha256(review_path),
         'status': 'prepared', 'run': None}
     with _binding_lock(path):
         if path.exists() or path.is_symlink():
@@ -940,7 +946,9 @@ def _finish_execution(request, context, result, stage):
         review_path = Path(receipt['review_path'])
         if (hashlib.sha256(review_path.read_bytes()).hexdigest() != receipt['review_sha256'] or
                 hashlib.sha256((review_path.parent / 'identity.json').read_bytes()).hexdigest()
-                != receipt['sidecar_sha256']):
+                != receipt['sidecar_sha256'] or
+                # A receipt of an older adapter has no coverage hash.
+                _coverage_sha256(review_path) != receipt.get('coverage_sha256', _coverage_sha256(review_path))):
             raise ValueError('prepared review evidence changed after binding')
         chosen = {'review_path': receipt['review_path'], 'identity': receipt['original_identity']}
         decided = validate_resolution(result['output'], chosen)

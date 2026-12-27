@@ -542,7 +542,7 @@ def changed_files_block(files, embedded):
 
 # The bare word, alone or before a dash and the areas read: `none.py` is a skipped path, and
 # `none - except c.py` names one.
-SKIPPED_NONE = re.compile(r'none\.?(?:\s*$|\s+[^\w\s.,;]\s+(?!\s|(?:except|excluding|but)\b))', re.I)
+SKIPPED_NONE = re.compile(r'none\.?(?:\s*$|\s+[^\w\s.,;]\s+(?!\s|(?:except|excluding|but)\s))', re.I)
 COVERAGE_FILES = re.compile(r'(?m)^Coverage:[ \t]*files[ \t]+(\d+)/(\d+);[ \t]*skipped:[ \t]*(\S.*)$')
 
 

@@ -306,8 +306,9 @@ fix touched a public contract, security, data or schema, concurrency, or shared 
 or when several fixes interact. A small, local, test-proven fix needs only its evidence.
 A round with an incomplete file count (step 1) needs another review of its whole original
 boundary, also with zero findings: a re-review of the fixes alone never reaches the files
-the round left out, so ask for it without a previous tree. The exception is a file no reviewer can judge as text (a lockfile,
-a binary file, a possible secret): name it as a coverage gap without a re-review.
+the round left out, so ask for it without a previous tree. The exception is a file no
+reviewer can judge as text (a lockfile, a binary file, a possible secret): name it as a
+coverage gap without a re-review.
 A re-review covers what changed, by a fresh reviewer with a full brief, never by resuming
 the earlier one. Verification runs after the fixes either way. Each review and fix pass is
 one round of the `review` loop:

@@ -1112,7 +1112,7 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.commit('Two files')
         self.assertEqual(self.coverage('Coverage: files 2/2; skipped: none - all read'),
                          {'files': 2, 'complete': True})
-        for ending in ('none', 'none.', 'None  ', 'none - all read', 'none \N{EN DASH} all read'):
+        for ending in ('none', 'none.', 'None  ', 'none - except.py and c.py reviewed', 'none - all read', 'none \N{EN DASH} all read'):
             with self.subTest(ending=ending):
                 self.assertIs(self.coverage('Coverage: files 2/2; skipped: ' + ending)['complete'], True)
         for line, reason in (('Coverage: files 1/1; skipped: none', 'counts 1 changed files, the target has 2'),

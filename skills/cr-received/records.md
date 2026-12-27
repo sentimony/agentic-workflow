@@ -4,7 +4,8 @@
 
 - **Target reviewed** - the identity the findings belong to (step 2).
 - **Axis verdicts** - `FINDINGS` and `UNASSESSED` axes are open; an `UNASSESSED` axis
-  is a coverage gap to report, never a pass.
+  is a coverage gap to report, never a pass. The same holds for a file count that does not
+  match the change (`complete: false` in `coverage.json` beside the review).
 - **Findings** - become records (step 3). Confidence sets how much independent checking a
   claim needs before code changes; severity is the reviewer's label, not a fact.
 - **Suggestions** - optional; they enter the fix scope only when the user asks.

@@ -111,8 +111,11 @@ report the coverage gap and end the report stating that the work awaits the user
 
 A result of a structured review already carries its structure; keep each field in the role
 [records.md](records.md) gives it. In short: an `UNASSESSED` axis is a
-coverage gap, never a pass; severity is the reviewer's label, not a fact; suggestions
-enter the fix scope only when the user asks; open questions go to the user. Each
+coverage gap, never a pass; so is a file count that does not match the change
+(`coverage` with `complete: false` in the selected review data or in `coverage.json` beside
+the review): decide the findings, and report the round as incomplete, not clean. Severity
+is the reviewer's label, not a fact; suggestions enter the fix scope only when the user
+asks; open questions go to the user. Each
 **Set aside** row gets a one-line ruling: it stays out of scope (and why), or the
 evidence makes it a finding with its own record. Nothing is promoted silently.
 

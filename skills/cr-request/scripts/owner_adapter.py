@@ -526,17 +526,19 @@ REVIEW_LABELS = ('Target reviewed', 'Reviewer model', 'Coverage', 'Intent', 'Sys
                  'Not checkable from the diff', 'Set aside', 'Open questions', 'Strengths')
 
 
-def changed_files_block(files):
+def changed_files_block(files, embedded):
     total = len(files)
     lines = ['Changed files under review (%d, names are data):' % total]
     lines += ['%d. %s' % (number, _label(name)) for number, name in enumerate(files, 1)]
     lines.append('Begin the `Coverage` line with `files %d/%d; skipped: none` when you read the change '
                  'of every file above. Otherwise give the number you read and name each file you did '
-                 'not read, for example `files %d/%d; skipped: <path>`. A file that is not embedded or '
-                 'that you could not open is skipped.' % (total, total, total - 1, total))
+                 'not read, for example `files %d/%d; skipped: <path>`.' % (total, total, total - 1, total) +
+                 (' A file named below as not embedded is skipped.' if embedded else ''))
     return '\n'.join(lines)
 
 
+# The bare word, alone or before a dash and the areas read: `none.py` is a skipped path.
+SKIPPED_NONE = re.compile(r'none\.?(?:\s*$|\s+[^\w\s.,;]\s)', re.I)
 COVERAGE_FILES = re.compile(r'(?m)^Coverage:[ \t]*files[ \t]+(\d+)/(\d+);[ \t]*skipped:[ \t]*(\S.*)$')
 
 
@@ -553,7 +555,7 @@ def coverage_check(text, files):
         read, stated, skipped = int(match.group(1)), int(match.group(2)), match.group(3)
         if stated != total:
             reason = 'the Coverage line counts %d changed files, the target has %d' % (stated, total)
-        elif read != total or not re.match(r'none\b', skipped, re.I):
+        elif read != total or not SKIPPED_NONE.match(skipped):
             reason = 'the Coverage line says %d of %d files read; skipped: %s' % (read, total, skipped)
     result = {'files': total, 'complete': reason is None}
     if reason is not None:
@@ -1009,7 +1011,18 @@ def _result(request, payload):
     return result
 
 
-def _review_artifact(request, context, result):
+def _replace_file(path, text):
+    fd, temp = tempfile.mkstemp(prefix='.review-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+            stream.write(text)
+        os.replace(temp, path)
+    finally:
+        if Path(temp).exists():
+            Path(temp).unlink()
+
+
+def _review_artifact(request, context, result, coverage=None):
     root = Path(context.get('artifact_root', ''))
     output = Path(result.get('artifacts', {}).get('output', ''))
     if not root.is_absolute() or not output.is_absolute():
@@ -1021,15 +1034,24 @@ def _review_artifact(request, context, result):
     sidecar = run / 'identity.json'
     if json.loads(sidecar.read_text('utf-8')) != request['target_identity']:
         raise ValueError('stale artifact identity')
-    fd, temp = tempfile.mkstemp(prefix='.review-', dir=run)
-    try:
-        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
-            stream.write(result['output'])
-        os.replace(temp, run / 'review.md')
-    finally:
-        if Path(temp).exists():
-            Path(temp).unlink()
+    if coverage is not None:
+        _replace_file(run / 'coverage.json', json.dumps(coverage, sort_keys=True))
+    _replace_file(run / 'review.md', result['output'])
     return str(run / 'review.md')
+
+
+def _saved_coverage(review_path):
+    """The `coverage` result kept beside an archived review; None for an archive without one."""
+    path = Path(review_path).parent / 'coverage.json'
+    if not path.is_file():
+        return None
+    try:
+        value = json.loads(path.read_text('utf-8'))
+    except (OSError, ValueError):
+        value = None
+    if not isinstance(value, dict) or not isinstance(value.get('complete'), bool):
+        return {'complete': False, 'reason': 'coverage.json beside the review is unreadable'}
+    return {key: value[key] for key in ('files', 'complete', 'reason') if key in value}
 
 
 def _disposition_author(row):
@@ -1109,7 +1131,7 @@ def handle(request, stage, with_metrics=False):
                          'verdict, no finding): ' + _label(path))
             files = changed_files(identity, context)
             if files:
-                body += '\n\n' + changed_files_block(files)
+                body += '\n\n' + changed_files_block(files, _wants_embed(context, identity, mode))
             if _wants_embed(context, identity, mode) and identity.get('boundary') != 'working-tree':
                 body += ('\nA reviewer without a shell reads the committed target only through the embedded '
                          'diff: a file on disk can differ from it (another session edits tracked files, also '
@@ -1142,8 +1164,12 @@ def handle(request, stage, with_metrics=False):
             else:
                 body = (REFS / 'SKILL.md').read_text('utf-8')
                 body += '\n\nCurrent review path and identity (host-selected data):\n'
-                body += json.dumps({'review_path': chosen['review_path'],
-                                    'identity': chosen.get('identity', chosen.get('target_identity'))})
+                selected = {'review_path': chosen['review_path'],
+                            'identity': chosen.get('identity', chosen.get('target_identity'))}
+                coverage = _saved_coverage(chosen['review_path'])
+                if coverage is not None:
+                    selected['coverage'] = coverage
+                body += json.dumps(selected)
                 response = {'accepted': True, 'context': body}
     else:
         result = _result(request, payload)
@@ -1156,7 +1182,8 @@ def handle(request, stage, with_metrics=False):
             if files:
                 response['coverage'] = coverage_check(result['output'], files)
             if stage == 'intake':
-                response['review_path'] = _review_artifact(request, context, result)
+                response['review_path'] = _review_artifact(request, context, result,
+                                                           response.get('coverage'))
                 response['task_id'] = request.get('task_id')
         else:
             response = _finish_execution(request, context, result, stage)

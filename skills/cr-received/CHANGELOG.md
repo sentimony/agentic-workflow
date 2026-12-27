@@ -2,7 +2,7 @@
 
 ## [0.0.25] - 2026-12-28
 
-1. The owner adapter copy follows the review copy (identical), which compares the reviewer's stated file count with the changed files of the target (ihororlovskyi/skills-aiassist#394). The role of this copy has no behavior change.
+1. The owner adapter copy follows the review copy (identical), which compares the reviewer's stated file count with the changed files of the target. The selected review data carries that `coverage` result when the archive has it, and a round with `complete: false` is reported as incomplete, not clean (ihororlovskyi/skills-aiassist#394).
 
 ## [0.0.24] - 2026-12-18
 

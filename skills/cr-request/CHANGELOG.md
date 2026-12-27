@@ -2,7 +2,7 @@
 
 ## [0.0.31] - 2026-12-28
 
-1. Owner adapter: for a target with a base `prepare` lists the changed files with their number and asks for a `Coverage` line that begins with `files <read>/<total>; skipped: none` or the skipped paths. `validate` and `intake` compare that count with the target and return `coverage` (`files`, `complete`, `reason`); a mismatch keeps the report accepted, and the host reports it as a coverage gap (ihororlovskyi/skills-aiassist#394).
+1. Owner adapter: for a target with a base `prepare` lists the changed files with their number and asks for a `Coverage` line that begins with `files <read>/<total>; skipped: none` or the skipped paths. `validate` and `intake` compare that count with the target and return `coverage` (`files`, `complete`, `reason`); a mismatch keeps the report accepted, and the host reports it as a coverage gap. `intake` keeps the result in `coverage.json` beside the review (ihororlovskyi/skills-aiassist#394).
 
 ## [0.0.30] - 2026-12-18
 

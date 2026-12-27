@@ -154,6 +154,7 @@
     `validate` and `intake` payloads then carry `coverage`: `files` (the count of the target),
     `complete`, and `reason` when it is `false` (no `files` part, another total, or skipped
     files). An incomplete report stays accepted, so a paid review is not lost; the host reports
-    the gap. The count is the reviewer's own statement: `complete: true` means it matches the
-    target, not that every file was read. A lockfile, a binary file or a possible secret that
-    is not embedded counts as skipped.
+    the gap. `intake` also writes the result to `coverage.json` beside `review.md`, and the
+    execution role gets it with the selected review, so a later intake sees the gap too. The count is the reviewer's own statement: `complete: true` means it matches the
+    target, not that every file was read. With `embed_diff`, a file
+    left out of the diff (lockfile, binary file, possible secret) counts as skipped.

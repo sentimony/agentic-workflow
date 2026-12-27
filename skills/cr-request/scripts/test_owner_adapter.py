@@ -1112,15 +1112,61 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.commit('Two files')
         self.assertEqual(self.coverage('Coverage: files 2/2; skipped: none - all read'),
                          {'files': 2, 'complete': True})
+        for ending in ('none', 'none.', 'None  ', 'none - all read', 'none \N{EN DASH} all read'):
+            with self.subTest(ending=ending):
+                self.assertIs(self.coverage('Coverage: files 2/2; skipped: ' + ending)['complete'], True)
         for line, reason in (('Coverage: files 1/1; skipped: none', 'counts 1 changed files, the target has 2'),
                              ('Coverage: files 1/2; skipped: c.py', '1 of 2 files read; skipped: c.py'),
                              ('Coverage: files 2/2; skipped: c.py', '2 of 2 files read; skipped: c.py'),
+                             ('Coverage: files 2/2; skipped: none.py', 'skipped: none.py'),
+                             ('Coverage: files 2/2; skipped: none/c.py - rest', 'skipped: none/c.py'),
+                             ('Coverage: files 2/2; skipped: none, except c.py', 'except c.py'),
                              ('Coverage: All 2 files', 'has no "files <read>/<total>')):
             with self.subTest(line=line):
                 found = self.coverage(line)
                 self.assertIs(found['complete'], False)
                 self.assertEqual(found['files'], 2)
                 self.assertIn(reason, found['reason'])
+
+    def test_only_an_embedded_diff_makes_a_file_outside_it_skipped(self):
+        (self.repo / 'package-lock.json').write_text('{}\n')
+        self.commit('Lockfile')
+        rule = 'A file named below as not embedded is skipped.'
+        self.assertNotIn(rule, self.prepare()['context'])
+        self.assertIn(rule, self.prepare(context={'embed_diff': True})['context'])
+
+    def test_later_intake_sees_the_incomplete_count_of_an_archived_review(self):
+        (self.repo / 'b.py').write_text('new\n')
+        self.commit('One file')
+        identity = self.request()['target_identity']
+        root = self.root / 'archive'
+        run = root / 'run-1'
+        run.mkdir(parents=True)
+        (run / 'identity.json').write_text(json.dumps(identity))
+        envelope = self.request(context={'artifact_root': str(root)})
+        envelope.update(stage='intake', task_id='task1', payload={'result': {
+            'status': 'COMPLETED', 'target_identity': identity, 'output': report(identity),
+            'artifacts': {'output': str(run / 'review.md')}}})
+        path = handle(envelope, 'intake')['payload']['review_path']
+        entry = {'task_id': 'task1', 'role': 'review', 'status': 'COMPLETED',
+                 'review_path': path, 'identity': identity}
+        receiver = self.request(context={'active_task_id': 'task1', 'review_records': [entry],
+                                         'artifact_root': str(root), 'intake_binding_id': 'fixture'})
+        receiver.update(role='execution', operation='execution', profile='execution',
+                        payload={'assignment': NAMES['execution']})
+
+        def selected():
+            # A binding ID serves one intake.
+            receiver['owner_context']['intake_binding_id'] += '+'
+            context = handle(receiver, 'prepare')['payload']['context']
+            return json.loads(context.rsplit('\n', 1)[1])
+
+        self.assertIs(selected()['coverage']['complete'], False)
+        self.assertEqual(selected()['coverage']['files'], 1)
+        (run / 'coverage.json').write_text('broken')
+        self.assertIn('unreadable', selected()['coverage']['reason'])
+        (run / 'coverage.json').unlink()
+        self.assertNotIn('coverage', selected())
 
     def test_re_review_counts_the_files_since_the_previous_tree(self):
         (self.repo / 'b.py').write_text('new\n')

@@ -6,7 +6,7 @@ Git commit subjects. Skill changelogs retain the detailed skill history.
 ## [0.0.42] - 2026-12-28
 
 1. cr-request 0.0.31: the owner adapter lists the changed files in the brief and compares the reviewer's stated count with the target; an incomplete count is returned to the host as a coverage gap (ihororlovskyi/skills-aiassist#394).
-2. cr-received 0.0.25: identical adapter copy, no behavior change.
+2. cr-received 0.0.25: identical adapter copy; intake sees an incomplete count and does not report such a round as clean (ihororlovskyi/skills-aiassist#394).
 
 ## [0.0.41] - 2026-12-19
 

@@ -1193,6 +1193,8 @@ class ForeignChangeAndEnvelopeTests(unittest.TestCase):
         self.assertIs(self.coverage(line, {'previous_tree': previous})['complete'], True)
         self.assertEqual(self.coverage(line)['files'], 2)
         self.assertEqual(self.coverage(line, {'previous_tree': 'f' * 40})['files'], 2)
+        current = self.request()['target_identity']['tree']
+        self.assertEqual(self.coverage(line, {'previous_tree': current})['files'], 2)
 
     def test_target_without_a_base_or_with_a_document_has_no_file_count(self):
         identity = adapter.capture_identity(self.repo, record_host='record.md')

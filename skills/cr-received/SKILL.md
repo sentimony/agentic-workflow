@@ -304,8 +304,9 @@ to do this. When the test cannot run there (dependencies, build state), say so.
 Ask for a scoped re-review (a fresh review against the new target identity) when a
 fix touched a public contract, security, data or schema, concurrency, or shared code,
 or when several fixes interact. A small, local, test-proven fix needs only its evidence.
-A round with an incomplete file count (step 1) needs a re-review of the files it left out,
-also with zero findings. The exception is a file no reviewer can judge as text (a lockfile,
+A round with an incomplete file count (step 1) needs another review of its whole original
+boundary, also with zero findings: a re-review of the fixes alone never reaches the files
+the round left out, so ask for it without a previous tree. The exception is a file no reviewer can judge as text (a lockfile,
 a binary file, a possible secret): name it as a coverage gap without a re-review.
 A re-review covers what changed, by a fresh reviewer with a full brief, never by resuming
 the earlier one. Verification runs after the fixes either way. Each review and fix pass is

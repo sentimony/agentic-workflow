@@ -155,6 +155,8 @@
     `complete`, and `reason` when it is `false` (no `files` part, another total, or skipped
     files). An incomplete report stays accepted, so a paid review is not lost; the host reports
     the gap. `intake` also writes the result to `coverage.json` beside `review.md`, and the
-    execution role gets it with the selected review, so a later intake sees the gap too. The count is the reviewer's own statement: `complete: true` means it matches the
+    execution role gets it with the selected review, so a later intake sees the gap too. The
+    round that closes such a gap reviews the whole boundary: leave `previous_tree` out. A
+    `previous_tree` equal to the target tree has no fix diff, so the count then runs from `base`. The count is the reviewer's own statement: `complete: true` means it matches the
     target, not that every file was read. With `embed_diff`, a file
     left out of the diff (lockfile, binary file, possible secret) counts as skipped.

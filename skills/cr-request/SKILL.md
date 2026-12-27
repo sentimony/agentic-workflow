@@ -74,7 +74,8 @@ plan, intent comes from the conversation and commit messages; no journal is writ
    with the reason and never cut. `--exclude <path>` (repeatable) names untracked files
    that are not part of the change: the host passes them as `exclude` at every stage, the
    brief names them as a coverage gap, and the reviewer does not read them. A re-review
-   passes the `Tree` of the previous round as `previous_tree` and gets only the fix diff.
+   passes the `Tree` of the previous round as `previous_tree` and gets only the fix diff;
+   after a round with `complete: false` it leaves `previous_tree` out.
    The host passes the complete owner target identity (with `base`) in its host JSON; the
    launcher's automatic identity does not fit this adapter. Details:
    [owner adapter](owner-adapter.md), item 13.

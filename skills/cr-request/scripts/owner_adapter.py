@@ -227,7 +227,8 @@ def committed_paths(identity, context=None):
 def changed_files(identity, context=None):
     """Sorted paths a code review has to cover: changed between the reviewed boundary (the previous
     tree of a re-review when this checkout has it, else the base) and the target tree, without the
-    record host. Empty for a document and for a target without a base."""
+    record host. A previous tree equal to the target tree has no fix to review, so the base applies.
+    Empty for a document and for a target without a base."""
     if identity.get('document') or not identity.get('base'):
         return []
     repo, host = identity['repository'], identity.get('record_host')
@@ -235,7 +236,7 @@ def changed_files(identity, context=None):
             if host and Path(host).is_relative_to(Path(repo)) else None)
     starts = [identity['base']]
     previous = (context or {}).get('previous_tree')
-    if isinstance(previous, str) and FULL_HEX.fullmatch(previous):
+    if isinstance(previous, str) and FULL_HEX.fullmatch(previous) and previous != identity['tree']:
         starts.insert(0, previous)
     for position, start in enumerate(starts):
         try:

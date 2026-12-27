@@ -117,7 +117,9 @@ hash changes.
 ## Re-review diff
 
 The base of a re-review is the `Tree` of the previous round, taken from its `Review`
-line or identity record. Tree IDs are valid diff endpoints:
+line or identity record. A round with an incomplete file count (`complete: false` in its
+`coverage.json`) is no such base: review the whole original boundary again. Tree IDs are
+valid diff endpoints:
 
     git diff --no-ext-diff --no-textconv --stat <previous tree> <current tree>
     git diff --no-ext-diff --no-textconv <previous tree> <current tree>

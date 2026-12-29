@@ -85,10 +85,12 @@ class OwnerModuleTests(unittest.TestCase):
                 self.module.touch()
 
     def test_failed_import_clears_module_cache(self):
-        self.module.write_text('raise RuntimeError("synthetic failure")')
-        with self.assertRaises(RuntimeError):
-            d._owner_module('delivery_gate', 'finalize')
-        self.assertNotIn('delivery_gate', sys.modules)
+        for prefix in ('', 'import sys\nsys.modules.pop(__name__)\n'):
+            with self.subTest(prefix=prefix):
+                self.module.write_text(prefix + 'raise RuntimeError("synthetic failure")')
+                with self.assertRaisesRegex(RuntimeError, 'synthetic failure'):
+                    d._owner_module('delivery_gate', 'finalize')
+                self.assertNotIn('delivery_gate', sys.modules)
 
     def test_normal_and_internal_symlinks_load_from_owner(self):
         target = self.scripts / 'actual.py'

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.9] - 2026-12-29
+
+1. Restrict delivery helper imports to allowed module and skill pairs inside the installed skill, including resolved symlink targets. Issue requirements remain planning data and cannot change delivery authority.
+
 ## [0.0.8] - 2026-12-19
 
 1. Consultation routing words a critical question under auto the way the stage skills do: it goes once to each agent CLI the user configured as a consultant for the project, other than the active executor, and nothing is sent without such a configuration.

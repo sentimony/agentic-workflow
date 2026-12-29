@@ -9,11 +9,97 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from unittest.mock import patch
 
 import workflow as w
 import delivery_bridge as d
+
+
+class OwnerModuleTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.bridge = self.root / 'skills' / 'resolve-issue' / 'scripts' / 'delivery_bridge.py'
+        self.bridge.parent.mkdir(parents=True)
+        self.bridge.touch()
+        self.scripts = self.root / 'skills' / 'finalize' / 'scripts'
+        self.scripts.mkdir(parents=True)
+        self.module = self.scripts / 'delivery_gate.py'
+        self.marker = self.root / 'executed'
+        self.module.write_text('from pathlib import Path\nPath(%r).touch()\n' % str(self.marker))
+        self.file_patch = patch.object(d, '__file__', str(self.bridge))
+        self.file_patch.start()
+        self.addCleanup(self.file_patch.stop)
+        self.modules_patch = patch.dict(sys.modules)
+        self.modules_patch.start()
+        self.addCleanup(self.modules_patch.stop)
+        sys.modules.pop('delivery_gate', None)
+
+    def test_rejects_unlisted_pair_and_external_symlink_before_execution(self):
+        with self.assertRaises(ValueError):
+            d._owner_module('delivery_gate', '../finalize')
+        outside = self.root / 'outside.py'
+        outside.write_text(self.module.read_text())
+        self.module.unlink()
+        self.module.symlink_to(outside)
+        with self.assertRaises(ValueError):
+            d._owner_module('delivery_gate', 'finalize')
+        self.assertFalse(self.marker.exists())
+
+    def test_rejects_existing_collision_before_execution(self):
+        for existing in (types.SimpleNamespace(__file__=str(self.root / 'foreign.py')),
+                         types.SimpleNamespace()):
+            with self.subTest(existing=existing):
+                sys.modules['delivery_gate'] = existing
+                with self.assertRaises(ValueError):
+                    d._owner_module('delivery_gate', 'finalize')
+                self.assertFalse(self.marker.exists())
+
+    def test_rejects_escaping_directory_symlinks(self):
+        for component in ('skill', 'scripts'):
+            with self.subTest(component=component):
+                outside = self.root / ('external-' + component)
+                outside.mkdir()
+                self.module.unlink()
+                if component == 'skill':
+                    self.scripts.rmdir()
+                    self.scripts.parent.rmdir()
+                    (outside / 'scripts').mkdir()
+                    (outside / 'scripts' / self.module.name).write_text('raise AssertionError("executed")')
+                    self.scripts.parent.symlink_to(outside, target_is_directory=True)
+                else:
+                    self.scripts.rmdir()
+                    (outside / self.module.name).write_text('raise AssertionError("executed")')
+                    self.scripts.symlink_to(outside, target_is_directory=True)
+                with self.assertRaises(ValueError):
+                    d._owner_module('delivery_gate', 'finalize')
+                if component == 'skill':
+                    self.scripts.parent.unlink()
+                    self.scripts.mkdir(parents=True)
+                else:
+                    self.scripts.unlink()
+                    self.scripts.mkdir()
+                self.module.touch()
+
+    def test_failed_import_clears_module_cache(self):
+        self.module.write_text('raise RuntimeError("synthetic failure")')
+        with self.assertRaises(RuntimeError):
+            d._owner_module('delivery_gate', 'finalize')
+        self.assertNotIn('delivery_gate', sys.modules)
+
+    def test_normal_and_internal_symlinks_load_from_owner(self):
+        target = self.scripts / 'actual.py'
+        self.module.rename(target)
+        self.module.symlink_to(target.name)
+        alias = self.root / 'installed-skill'
+        alias.symlink_to(self.bridge.parents[1], target_is_directory=True)
+        d.__file__ = str(alias / 'scripts' / 'delivery_bridge.py')
+        loaded = d._owner_module('delivery_gate', 'finalize')
+        self.assertTrue(self.marker.exists())
+        self.assertIs(d._owner_module('delivery_gate', 'finalize'), loaded)
 
 
 class DeliveryTests(unittest.TestCase):

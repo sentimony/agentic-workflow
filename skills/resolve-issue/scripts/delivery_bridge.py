@@ -8,16 +8,28 @@ import sys
 
 
 def _owner_module(name, skill):
-    path = Path(__file__).resolve().parents[2] / skill / 'scripts' / (name + '.py')
+    allowed = {('delivery_gate', 'finalize'), ('post_merge_evidence', 'implement'),
+               ('cleanup_guard', 'finalize')}
+    if (name, skill) not in allowed:
+        raise ValueError('Unknown G3 module and skill pair')
+    root = Path(__file__).resolve(strict=True).parents[2]
+    scripts = root / skill / 'scripts'
+    path = (scripts / (name + '.py')).resolve(strict=True)
+    if not path.is_relative_to(scripts):
+        raise ValueError('G3 module must belong to its installed skill')
     if name in sys.modules:
         existing = sys.modules[name]
-        if Path(existing.__file__).resolve() != path.resolve():
+        if not getattr(existing, '__file__', None) or Path(existing.__file__).resolve() != path:
             raise ValueError('G3 module must belong to this installed owner package')
         return existing
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(spec.name, None)
+        raise
     return module
 
 

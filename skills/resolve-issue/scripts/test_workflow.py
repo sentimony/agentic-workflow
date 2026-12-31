@@ -437,7 +437,8 @@ class Consultations(unittest.TestCase):
             root = Path(temp).resolve(); binary = root / 'bin'; binary.mkdir()
             # The standalone launcher checks the workspace before starting the fake CLI.
             subprocess.run(['git', 'init', '-q'], cwd=root, check=True,
-                           env={'PATH': os.defpath, 'HOME': str(root), 'GIT_CONFIG_NOSYSTEM': '1'})
+                           env={'PATH': os.environ.get('PATH', os.defpath),
+                                'HOME': str(root), 'GIT_CONFIG_NOSYSTEM': '1'})
             (binary / 'python3').symlink_to(sys.executable)
             cli = binary / 'codex'
             cli.write_text('''#!/usr/bin/env python3

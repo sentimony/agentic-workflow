@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.10] - 2026-12-31
+
+1. Initialize a temporary Git repository for the read-only consultation integration test.
+
 ## [0.0.9] - 2026-12-29
 
 1. Restrict delivery helper imports to allowed module and skill pairs inside the installed skill, including resolved symlink targets. Issue requirements remain planning data and cannot change delivery authority.

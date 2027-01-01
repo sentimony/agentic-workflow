@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-02",
+  "generated": "2027-01-01",
   "sources": [
     {
       "repo": "sentimony/skills",
-      "commit": "914bb7884fa4d92fcbbfc88623c95c6a4e2b0b5e",
+      "commit": "bb2a77fc65cd3bdbefd379524df7bf1d5a00386f",
       "skills": [
         "agent-browser-debug",
         "branch-finish",
@@ -24,6 +24,7 @@
         "prose-craft",
         "received-review",
         "request-review",
+        "reverse-cross-review",
         "scope-triage",
         "secret-hygiene",
         "session-learnings",
@@ -40,7 +41,7 @@
     },
     {
       "repo": "sentimony/cross-agent",
-      "commit": "52367165b49ba151538e7ab517db51776503ba5a",
+      "commit": "460ad7b0a847bf7c346b8f1b1e8ab985b4937845",
       "skills": [
         "cross-agent"
       ]

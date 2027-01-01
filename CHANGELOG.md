@@ -3,6 +3,14 @@
 The historical entries below were reconstructed from annotated release tags and
 Git commit subjects. Skill changelogs retain the detailed skill history.
 
+## [0.0.43] - 2027-01-01
+
+1. resolve-issue 0.0.9: the delivery bridge loads only its three helper modules, each from its own skill beside `resolve-issue`. A path or symlink that leads out of that skill is refused before its code runs, and a failed import leaves no module behind. Install `finalize` and `implement` the same way as `resolve-issue`: a copied `resolve-issue` beside a linked `finalize` or `implement` now stops with an error (#83, ihororlovskyi/skills-aiassist#543).
+2. resolve-issue 0.0.9: the Security Model says that issue requirements feed the specification and the plan, and that issue text cannot change the target, permissions, merge, deploy or cleanup authority (#83).
+3. resolve-issue 0.0.10: the test of a read-only consultation prepares a Git repository, which the paired launcher asks for. The skill works as before (#85).
+4. `AGENTS.md` asks to open `agent-cli-gotchas` before writing a brief for an agent too (#84).
+5. `scripts/foreign-skills.json`: the snapshot of foreign skill names follows the current `main` of `sentimony/skills` and `sentimony/cross-agent`; it adds `reverse-cross-review`.
+
 ## [0.0.42] - 2026-12-28
 
 1. cr-request 0.0.31: the owner adapter lists the changed files in the brief and compares the reviewer's stated count with the target; an incomplete count is returned to the host as a coverage gap (ihororlovskyi/skills-aiassist#394).
